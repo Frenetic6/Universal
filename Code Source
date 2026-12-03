@@ -147,7 +147,6 @@ local ActiveGameId = "SanDiegoRP"
 local AimConfig = {
 	Enabled = false,
 	HoldingAim = false,
-	AimOnGunAim = true,
 	EditAimBtn = false,
 	AimBtnSize = 64,
 	AimBtnPos = {0.82, -32, 0.55, -32},
