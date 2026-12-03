@@ -503,7 +503,6 @@ local function IsPlayerAimingGun()
 	if cam and cam.FieldOfView < 64 then return true end
 	return false
 end
-
 local afkConn
 local function SetAntiAfk(enabled)
 	SafetyConfig.AntiAfk = enabled
@@ -601,10 +600,21 @@ local function GetEffectiveFovRadius()
 	end
 	return AimConfig.FovRadius
 end
+local function GetScreenFovDistance(cam, worldPos)
+	local sp, onScreen = cam:WorldToViewportPoint(worldPos)
+	if not onScreen or sp.Z <= 0 then
+		return math.huge
+	end
+	local vp = cam.ViewportSize
+	local dx = sp.X - (vp.X * 0.5)
+	local dy = sp.Y - (vp.Y * 0.5)
+	return math.sqrt(dx * dx + dy * dy)
+end
 
 local LockedAimPart
-local function IsValidAimPart(part)
-	if not part or not part.Parent then return false end
+
+local function IsValidAimPart(part, cam, maxFov)
+	if not part or not part.Parent or not cam then return false end
 	local char = part.Parent
 	if char == CachedChar then return false end
 	local hum = char:FindFirstChildOfClass("Humanoid")
@@ -612,19 +622,20 @@ local function IsValidAimPart(part)
 	local plr = Players:GetPlayerFromCharacter(char)
 	if plr and IsSameTeam(plr) then return false end
 	if not IsWithinMaxMeters(part) then return false end
+	if GetScreenFovDistance(cam, part.Position) > maxFov then return false end
 	if not IsVisible(part) then return false end
 	return true
 end
 
 local function GetClosestTarget(forceRefresh)
-	if not forceRefresh and AimConfig.StickyTarget and IsValidAimPart(LockedAimPart) then
-		return LockedAimPart
-	end
 	local cam = workspace.CurrentCamera
 	if not cam then return nil end
-	local vp = cam.ViewportSize
-	local centerX, centerY = vp.X * 0.5, vp.Y * 0.5
 	local maxFov = GetEffectiveFovRadius()
+
+	if not forceRefresh and AimConfig.StickyTarget and IsValidAimPart(LockedAimPart, cam, maxFov) then
+		return LockedAimPart
+	end
+
 	local bestPart = nil
 	local bestScore = math.huge
 
@@ -634,30 +645,26 @@ local function GetClosestTarget(forceRefresh)
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			if (not AimConfig.AliveCheck) or (hum and hum.Health > 0) then
 				local part = ResolveAimPart(char)
-				if part and IsWithinMaxMeters(part) and IsVisible(part) then
-					local sp, onScreen = cam:WorldToViewportPoint(part.Position)
-					if onScreen and sp.Z > 0 then
-						local dx, dy = sp.X - centerX, sp.Y - centerY
-						local fovDist = math.sqrt(dx * dx + dy * dy)
-						if fovDist <= maxFov then
-							local metric = fovDist
-							if AimConfig.PriorityMode == "Distance" and CachedRoot then
-								metric = (part.Position - CachedRoot.Position).Magnitude
-							end
-							if metric < bestScore then
-								bestScore = metric
-								bestPart = part
-							end
+				if part and IsWithinMaxMeters(part) then
+					local fovDist = GetScreenFovDistance(cam, part.Position)
+					if fovDist <= maxFov and IsVisible(part) then
+						local metric = fovDist
+						if AimConfig.PriorityMode == "Distance" and CachedRoot then
+							metric = (part.Position - CachedRoot.Position).Magnitude
+						end
+						if metric < bestScore then
+							bestScore = metric
+							bestPart = part
 						end
 					end
 				end
 			end
 		end
 	end
+
 	LockedAimPart = bestPart
 	return bestPart
 end
-
 local HasDrawing = (typeof(Drawing) == "table" and typeof(Drawing.new) == "function")
 local FovCircle
 if HasDrawing then
