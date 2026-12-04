@@ -70,7 +70,7 @@ end
 local function BuildCustomEmblem(parent, sizePx, accentColor, isCircle)
 	local holder = Instance.new("Frame")
 	holder.Size = UDim2.new(0, sizePx, 0, sizePx)
-	holder.BackgroundColor3 = Color3.fromRGB(20, 24, 32)
+	holder.BackgroundColor3 = Color3.fromRGB(18, 22, 30)
 	holder.BorderSizePixel = 0
 	holder.Parent = parent
 	Instance.new("UICorner", holder).CornerRadius = isCircle and UDim.new(1, 0) or UDim.new(0, 6)
@@ -100,15 +100,15 @@ local function BuildCustomEmblem(parent, sizePx, accentColor, isCircle)
 	return holder, stroke, ringStroke, core
 end
 local VALID_KEY = "1234"
-local SAVE_FILE = "sd_urban_config_v9.json"
+local SAVE_FILE = "sd_universal_v12.json"
 
 local Themes = {
 	{
 		Name = "Obsidian Violet",
-		Bg = Color3.fromRGB(10, 11, 14),
-		Sidebar = Color3.fromRGB(15, 17, 22),
-		Card = Color3.fromRGB(22, 25, 33),
-		Border = Color3.fromRGB(36, 40, 52),
+		Bg = Color3.fromRGB(10, 11, 15),
+		Sidebar = Color3.fromRGB(15, 17, 23),
+		Card = Color3.fromRGB(22, 25, 34),
+		Border = Color3.fromRGB(36, 41, 55),
 		Accent = Color3.fromRGB(139, 92, 246)
 	},
 	{
@@ -147,10 +147,127 @@ local Themes = {
 
 local AimPartCycle = {"NearestPart", "UpperTorso", "Head", "HumanoidRootPart", "LowerTorso"}
 local SmoothModeCycle = {"EaseOut", "Exponential", "Linear", "Instant"}
-local PriorityCycle = {"Smart", "Crosshair", "Distance", "LowestHP"}
+local PriorityCycle = {"Crosshair", "Smart", "Distance", "LowestHP"}
+local LockBehaviorCycle = {"HoldFocus", "SnapClosest", "StrictFov"}
 local TriggerModeCycle = {"WithAim", "Always"}
 local TriggerFireCycle = {"Tap", "Burst", "Hold"}
+local GameOrder = {"SanDiegoRP", "UrbanReload", "RoCam", "Universal"}
 
+-- Separate aimbot & combat profiles per game so each game feels tailored
+local GameProfiles = {
+	SanDiegoRP = {
+		Label = "San Diego RP",
+		Badge = "RP MODE",
+		Image = "rbxassetid://15048569364",
+		PlaceId = 136020512003847,
+		AimPart = "UpperTorso",
+		PriorityMode = "Crosshair",
+		LockBehavior = "HoldFocus",
+		SmoothingMode = "EaseOut",
+		Smoothness = 0.46,
+		DeadzonePx = 3.0,
+		FovRadius = 115,
+		MaxLockStuds = 650,
+		SwitchDelayMs = 200,
+		PredictionEnabled = true,
+		PingCompensation = true,
+		PredictionLead = 0.11,
+		DropCompensation = 0.0,
+		VehicleAim = true,
+		StickyTarget = false,
+		TeamCheck = false,
+		WallCheck = true,
+		TriggerMode = "WithAim",
+		TriggerFireMode = "Tap",
+		TriggerDelayMs = 85,
+		TriggerCooldownMs = 130,
+		TriggerMagnetPx = 2
+	},
+	UrbanReload = {
+		Label = "Urban Reload",
+		Badge = "URBAN PVP",
+		Image = "rbxassetid://15048569364",
+		PlaceId = 84448037861644,
+		AimPart = "NearestPart",
+		PriorityMode = "Smart",
+		LockBehavior = "SnapClosest",
+		SmoothingMode = "Exponential",
+		Smoothness = 0.78,
+		DeadzonePx = 1.5,
+		FovRadius = 195,
+		MaxLockStuds = 500,
+		SwitchDelayMs = 65,
+		PredictionEnabled = true,
+		PingCompensation = true,
+		PredictionLead = 0.14,
+		DropCompensation = 0.04,
+		VehicleAim = true,
+		StickyTarget = true,
+		TeamCheck = true,
+		WallCheck = false,
+		TriggerMode = "WithAim",
+		TriggerFireMode = "Hold",
+		TriggerDelayMs = 20,
+		TriggerCooldownMs = 75,
+		TriggerMagnetPx = 10
+	},
+	RoCam = {
+		Label = "Ro-Cam",
+		Badge = "BODYCAM FPS",
+		Image = "rbxassetid://15048569364",
+		PlaceId = 72746154142907,
+		AimPart = "Head",
+		PriorityMode = "Crosshair",
+		LockBehavior = "HoldFocus",
+		SmoothingMode = "EaseOut",
+		Smoothness = 0.54,
+		DeadzonePx = 2.0,
+		FovRadius = 110,
+		MaxLockStuds = 450,
+		SwitchDelayMs = 140,
+		PredictionEnabled = true,
+		PingCompensation = true,
+		PredictionLead = 0.09,
+		DropCompensation = 0.02,
+		VehicleAim = false,
+		StickyTarget = true,
+		TeamCheck = true,
+		WallCheck = true,
+		TriggerMode = "WithAim",
+		TriggerFireMode = "Tap",
+		TriggerDelayMs = 45,
+		TriggerCooldownMs = 105,
+		TriggerMagnetPx = 4
+	},
+	Universal = {
+		Label = "Universal",
+		Badge = "ALL GAMES",
+		Image = "rbxassetid://15048569364",
+		PlaceId = 0,
+		AimPart = "UpperTorso",
+		PriorityMode = "Smart",
+		LockBehavior = "HoldFocus",
+		SmoothingMode = "EaseOut",
+		Smoothness = 0.65,
+		DeadzonePx = 2.0,
+		FovRadius = 150,
+		MaxLockStuds = 800,
+		SwitchDelayMs = 110,
+		PredictionEnabled = true,
+		PingCompensation = true,
+		PredictionLead = 0.12,
+		DropCompensation = 0.0,
+		VehicleAim = true,
+		StickyTarget = true,
+		TeamCheck = false,
+		WallCheck = false,
+		TriggerMode = "WithAim",
+		TriggerFireMode = "Tap",
+		TriggerDelayMs = 35,
+		TriggerCooldownMs = 95,
+		TriggerMagnetPx = 8
+	}
+}
 local AimConfig = {
 	Enabled = false,
 	HoldingAim = false,
@@ -159,40 +276,42 @@ local AimConfig = {
 	EditAimBtn = false,
 	AimBtnSize = 66,
 	AimBtnPos = {0.82, -33, 0.55, -33},
-	AimPart = "NearestPart",
-	PriorityMode = "Smart",
+	AimPart = "UpperTorso",
+	PriorityMode = "Crosshair",
+	LockBehavior = "HoldFocus",
 	SmoothingMode = "EaseOut",
-	Smoothness = 0.86,
-	DeadzonePx = 1.5,
-	FovRadius = 165,
-	MaxLockMeters = 1000,
-	SwitchDelayMs = 90,
+	Smoothness = 0.46,
+	DeadzonePx = 3.0,
+	FovRadius = 115,
+	MaxLockStuds = 650,
+	SwitchDelayMs = 200,
 	PredictionEnabled = true,
 	PingCompensation = true,
-	PredictionLead = 0.13,
+	PredictionLead = 0.11,
 	DropCompensation = 0.0,
 	ShowFovCircle = true,
 	ShowSnapline = true,
 	ShowPredDot = true,
 	ShowTargetHud = true,
 	VehicleAim = true,
-	StickyTarget = true,
+	StickyTarget = false,
 	AliveCheck = true,
 	TeamCheck = false,
-	WallCheck = false
+	WallCheck = true
 }
 
 local TriggerConfig = {
 	Enabled = false,
 	Mode = "WithAim",
 	FireMode = "Tap",
-	DelayMs = 25,
-	CooldownMs = 95,
-	MagnetPx = 10,
-	MaxMeters = 450,
+	DelayMs = 85,
+	CooldownMs = 130,
+	MagnetPx = 2,
+	MaxStuds = 450,
 	HeadOnly = false,
-	TeamCheck = true,
-	WallCheck = true
+	TeamCheck = false,
+	WallCheck = true,
+	MobileTouchFire = true
 }
 
 local EspConfig = {
@@ -203,6 +322,7 @@ local EspConfig = {
 	Skeleton = false,
 	Tracers = false,
 	HeadDot = false,
+	MaxStuds = 500,
 	WantedOnly = false,
 	WantedHighlight = true,
 	TeamCheck = false
@@ -211,7 +331,9 @@ local EspConfig = {
 local GameFeatureConfig = {
 	RpAutoWantedAlert = true,
 	ReloadFastSwapPart = true,
-	ReloadWideFovAssist = false
+	ReloadWideFovAssist = false,
+	RoCamSteadyCam = true,
+	RoCamNightSpot = false
 }
 
 local SafetyConfig = {
@@ -239,44 +361,58 @@ local State = {
 	TriggerHoverSince = 0,
 	TriggerLastShot = 0,
 	TriggerHoldingClick = false,
+	TriggerTouchActive = false,
 	CurrentFps = 60,
 	CurrentPingMs = 45,
 	ActiveTabIndex = 1
 }
+local function ApplyGameProfile(gameId, saveAfter)
+	local prof = GameProfiles[gameId]
+	if not prof then return end
+	State.ActiveGameId = gameId
+	AimConfig.AimPart = prof.AimPart
+	AimConfig.PriorityMode = prof.PriorityMode
+	AimConfig.LockBehavior = prof.LockBehavior
+	AimConfig.SmoothingMode = prof.SmoothingMode
+	AimConfig.Smoothness = prof.Smoothness
+	AimConfig.DeadzonePx = prof.DeadzonePx
+	AimConfig.FovRadius = prof.FovRadius
+	AimConfig.MaxLockStuds = prof.MaxLockStuds
+	AimConfig.SwitchDelayMs = prof.SwitchDelayMs
+	AimConfig.PredictionEnabled = prof.PredictionEnabled
+	AimConfig.PingCompensation = prof.PingCompensation
+	AimConfig.PredictionLead = prof.PredictionLead
+	AimConfig.DropCompensation = prof.DropCompensation
+	AimConfig.VehicleAim = prof.VehicleAim
+	AimConfig.StickyTarget = prof.StickyTarget
+	AimConfig.TeamCheck = prof.TeamCheck
+	AimConfig.WallCheck = prof.WallCheck
+
+	TriggerConfig.Mode = prof.TriggerMode
+	TriggerConfig.FireMode = prof.TriggerFireMode
+	TriggerConfig.DelayMs = prof.TriggerDelayMs
+	TriggerConfig.CooldownMs = prof.TriggerCooldownMs
+	TriggerConfig.MagnetPx = prof.TriggerMagnetPx
+	TriggerConfig.TeamCheck = prof.TeamCheck
+	TriggerConfig.WallCheck = prof.WallCheck
+
+	State.LockedPlayer = nil
+	State.LockedPart = nil
+	State.LockedPredictedPos = nil
+
+	if saveAfter and SaveConfigNow then
+		SaveConfigNow()
+	end
+end
+
 local HasFileIO = (typeof(writefile) == "function" and typeof(readfile) == "function" and typeof(isfile) == "function")
 
-local function SaveConfigNow()
+SaveConfigNow = function()
 	if not SafetyConfig.AutoSave or not HasFileIO then return end
 	local payload = {
 		ThemeIndex = State.ThemeIndex,
 		ActiveGameId = State.ActiveGameId,
-		Aim = {
-			Enabled = AimConfig.Enabled,
-			ButtonMode = AimConfig.ButtonMode,
-			AimBtnSize = AimConfig.AimBtnSize,
-			AimBtnPos = AimConfig.AimBtnPos,
-			AimPart = AimConfig.AimPart,
-			PriorityMode = AimConfig.PriorityMode,
-			SmoothingMode = AimConfig.SmoothingMode,
-			Smoothness = AimConfig.Smoothness,
-			DeadzonePx = AimConfig.DeadzonePx,
-			FovRadius = AimConfig.FovRadius,
-			MaxLockMeters = AimConfig.MaxLockMeters,
-			SwitchDelayMs = AimConfig.SwitchDelayMs,
-			PredictionEnabled = AimConfig.PredictionEnabled,
-			PingCompensation = AimConfig.PingCompensation,
-			PredictionLead = AimConfig.PredictionLead,
-			DropCompensation = AimConfig.DropCompensation,
-			ShowFovCircle = AimConfig.ShowFovCircle,
-			ShowSnapline = AimConfig.ShowSnapline,
-			ShowPredDot = AimConfig.ShowPredDot,
-			ShowTargetHud = AimConfig.ShowTargetHud,
-			VehicleAim = AimConfig.VehicleAim,
-			StickyTarget = AimConfig.StickyTarget,
-			AliveCheck = AimConfig.AliveCheck,
-			TeamCheck = AimConfig.TeamCheck,
-			WallCheck = AimConfig.WallCheck
-		},
+		Aim = AimConfig,
 		Trigger = TriggerConfig,
 		Esp = EspConfig,
 		GameFeatures = GameFeatureConfig,
@@ -302,7 +438,7 @@ local function LoadSavedConfig()
 		State.ThemeIndex = data.ThemeIndex
 		State.CurrentTheme = Themes[State.ThemeIndex]
 	end
-	if type(data.ActiveGameId) == "string" then
+	if type(data.ActiveGameId) == "string" and GameProfiles[data.ActiveGameId] then
 		State.ActiveGameId = data.ActiveGameId
 	end
 	if type(data.Aim) == "table" then
@@ -437,7 +573,6 @@ local function ApplyFpsBoost(enabled)
 		end
 	end
 end
-
 local afkConn
 local function SetAntiAfk(enabled)
 	SafetyConfig.AntiAfk = enabled
@@ -614,12 +749,17 @@ local function IsVisible(targetPart, wallCheckEnabled)
 	return false
 end
 
-local function IsWithinMaxMeters(targetPart, maxMeters)
-	if not targetPart then return true end
+local function GetStudsDistance(worldPos)
+	if not worldPos then return 0 end
 	local cam = workspace.CurrentCamera
 	local refPos = (Cache.LocalRoot and Cache.LocalRoot.Position) or (cam and cam.CFrame.Position)
-	if not refPos then return true end
-	return ((refPos - targetPart.Position).Magnitude * 0.28) <= maxMeters
+	if not refPos then return 0 end
+	return (refPos - worldPos).Magnitude
+end
+
+local function IsWithinMaxStuds(targetPart, maxStuds)
+	if not targetPart then return true end
+	return GetStudsDistance(targetPart.Position) <= maxStuds
 end
 
 local function GetScreenFovDistance(cam, worldPos)
@@ -633,9 +773,16 @@ local function GetScreenFovDistance(cam, worldPos)
 	return math.sqrt(dx * dx + dy * dy), sp
 end
 
+local function GetEffectiveFovRadius()
+	if State.ActiveGameId == "UrbanReload" and GameFeatureConfig.ReloadWideFovAssist then
+		return math.max(AimConfig.FovRadius, 235)
+	end
+	return AimConfig.FovRadius
+end
+
 local NearestScanOrder = {"Head", "UpperTorso", "HumanoidRootPart", "LowerTorso", "Torso"}
 
-local function ResolveTargetPart(entry, cam)
+local function ResolveTargetPart(entry, cam, maxFov)
 	local char = entry and entry.Char
 	if not char then return nil end
 	local parts = entry.Parts
@@ -643,7 +790,9 @@ local function ResolveTargetPart(entry, cam)
 
 	if AimConfig.VehicleAim and hum and hum.SeatPart then
 		local vPart = parts.UpperTorso or parts.Torso or parts.Head
-		if vPart and vPart.Parent then return vPart end
+		if vPart and vPart.Parent and GetScreenFovDistance(cam, vPart.Position) <= maxFov then
+			return vPart
+		end
 	end
 
 	if AimConfig.AimPart == "NearestPart" and cam then
@@ -653,7 +802,7 @@ local function ResolveTargetPart(entry, cam)
 			local candidate = parts[boneName] or char:FindFirstChild(boneName)
 			if candidate and candidate:IsA("BasePart") and candidate.Parent then
 				local fovDist = GetScreenFovDistance(cam, candidate.Position)
-				if fovDist < bestDist and IsVisible(candidate, AimConfig.WallCheck) then
+				if fovDist <= maxFov and fovDist < bestDist and IsVisible(candidate, AimConfig.WallCheck) then
 					bestDist = fovDist
 					bestPart = candidate
 				end
@@ -675,42 +824,52 @@ local function UpdatePlayerVelocity(entry, part)
 
 	if entry.LastPos and dt > 0.001 and dt < 0.25 then
 		local posVel = (part.Position - entry.LastPos) / dt
-		if rawVel.Magnitude < 0.5 and posVel.Magnitude > 0.5 and posVel.Magnitude < 350 then
+		if rawVel.Magnitude < 0.5 and posVel.Magnitude > 0.5 and posVel.Magnitude < 400 then
 			rawVel = posVel
 		end
 	end
 
 	entry.LastPos = part.Position
 	entry.LastTime = now
-	entry.SmoothVel = entry.SmoothVel:Lerp(rawVel, 0.45)
+	entry.SmoothVel = entry.SmoothVel:Lerp(rawVel, 0.5)
 	return entry.SmoothVel
 end
 
+-- Strictly returns raw part.Position when PredictionEnabled is OFF; strictly 0 drop when DropCompensation <= 0
 local function PredictTargetPosition(entry, part)
 	if not part then return nil end
 	local basePos = part.Position
 	if not AimConfig.PredictionEnabled then
 		return basePos
 	end
+
 	local vel = UpdatePlayerVelocity(entry, part)
-	local leadTime = AimConfig.PredictionLead
+	local studs = GetStudsDistance(basePos)
+	local distScale = math.clamp(studs / 80, 0.35, 1.45)
+
+	local leadTime = AimConfig.PredictionLead * distScale
 	if AimConfig.PingCompensation then
-		leadTime = leadTime + (State.CurrentPingMs * 0.00065)
+		leadTime = leadTime + (State.CurrentPingMs * 0.00055)
 	end
+
 	local predicted = basePos + (vel * leadTime)
+
 	if AimConfig.DropCompensation > 0 then
-		local cam = workspace.CurrentCamera
-		local dist = cam and (cam.CFrame.Position - basePos).Magnitude or 0
-		predicted = predicted + Vector3.new(0, (dist * 0.01) * AimConfig.DropCompensation, 0)
+		local dropStuds = math.max(0, studs - 30) * 0.0045 * AimConfig.DropCompensation
+		predicted = predicted + Vector3.new(0, dropStuds, 0)
 	end
+
 	return predicted
 end
-
-local function GetEffectiveFovRadius()
-	if State.ActiveGameId == "UrbanReload" and GameFeatureConfig.ReloadWideFovAssist then
-		return math.max(AimConfig.FovRadius, 235)
+local function IsTargetInStrictFov(cam, part, predictedPos, maxFov)
+	if not cam or not part or not part.Parent then return false end
+	local partFov = GetScreenFovDistance(cam, part.Position)
+	if partFov > maxFov then return false end
+	if predictedPos then
+		local predFov = GetScreenFovDistance(cam, predictedPos)
+		if predFov > (maxFov + 12) then return false end
 	end
-	return AimConfig.FovRadius
+	return true
 end
 
 local function IsLockedTargetStillValid(plr, part, cam, maxFov)
@@ -719,9 +878,28 @@ local function IsLockedTargetStillValid(plr, part, cam, maxFov)
 	if not entry or not entry.Char or entry.Char == Cache.LocalChar then return false end
 	if AimConfig.AliveCheck and (not entry.Hum or entry.Hum.Health <= 0) then return false end
 	if IsSameTeam(plr, AimConfig.TeamCheck) then return false end
-	if not IsWithinMaxMeters(part, AimConfig.MaxLockMeters) then return false end
+	if not IsWithinMaxStuds(part, AimConfig.MaxLockStuds) then return false end
 	if GetScreenFovDistance(cam, part.Position) > maxFov then return false end
 	if not IsVisible(part, AimConfig.WallCheck) then return false end
+
+	if AimConfig.LockBehavior == "StrictFov" then
+		-- If another target is way closer to crosshair than current target, let better target win
+		local currentFov = GetScreenFovDistance(cam, part.Position)
+		for otherPlr, otherEntry in pairs(Cache.Players) do
+			if otherPlr ~= plr and otherPlr ~= LocalPlayer and otherEntry.Char and not IsSameTeam(otherPlr, AimConfig.TeamCheck) then
+				if (not AimConfig.AliveCheck) or (otherEntry.Hum and otherEntry.Hum.Health > 0) then
+					local otherPart = ResolveTargetPart(otherEntry, cam, maxFov)
+					if otherPart and IsWithinMaxStuds(otherPart, AimConfig.MaxLockStuds) then
+						local otherFov = GetScreenFovDistance(cam, otherPart.Position)
+						if otherFov + 22 < currentFov and IsVisible(otherPart, AimConfig.WallCheck) then
+							return false
+						end
+					end
+				end
+			end
+		end
+	end
+
 	return true
 end
 
@@ -730,17 +908,22 @@ local function AcquireTarget(forceRefresh)
 	if not cam then return nil, nil end
 	local maxFov = GetEffectiveFovRadius()
 
-	if not forceRefresh and AimConfig.StickyTarget and IsLockedTargetStillValid(State.LockedPlayer, State.LockedPart, cam, maxFov) then
+	if AimConfig.LockBehavior == "SnapClosest" then
+		State.LockedPlayer = nil
+		State.LockedPart = nil
+	elseif not forceRefresh and AimConfig.StickyTarget and IsLockedTargetStillValid(State.LockedPlayer, State.LockedPart, cam, maxFov) then
 		if AimConfig.AimPart == "NearestPart" then
-			local refreshedPart = ResolveTargetPart(Cache.Players[State.LockedPlayer], cam)
+			local refreshedPart = ResolveTargetPart(Cache.Players[State.LockedPlayer], cam, maxFov)
 			if refreshedPart then State.LockedPart = refreshedPart end
 		end
 		return State.LockedPlayer, State.LockedPart
 	end
 
 	local nowMs = os.clock() * 1000
-	if not forceRefresh and State.LockedPlayer ~= nil and (nowMs - State.LastTargetSwitchTime) < AimConfig.SwitchDelayMs then
-		return nil, nil
+	if not forceRefresh and State.LockedPlayer ~= nil and AimConfig.LockBehavior == "HoldFocus" and (nowMs - State.LastTargetSwitchTime) < AimConfig.SwitchDelayMs then
+		if IsLockedTargetStillValid(State.LockedPlayer, State.LockedPart, cam, maxFov) then
+			return State.LockedPlayer, State.LockedPart
+		end
 	end
 
 	local bestPlr, bestPart = nil, nil
@@ -750,20 +933,22 @@ local function AcquireTarget(forceRefresh)
 		if plr ~= LocalPlayer and entry.Char and not IsSameTeam(plr, AimConfig.TeamCheck) then
 			local hum = entry.Hum
 			if (not AimConfig.AliveCheck) or (hum and hum.Health > 0) then
-				local part = ResolveTargetPart(entry, cam)
-				if part and IsWithinMaxMeters(part, AimConfig.MaxLockMeters) then
+				local part = ResolveTargetPart(entry, cam, maxFov)
+				if part and IsWithinMaxStuds(part, AimConfig.MaxLockStuds) then
 					local fovDist = GetScreenFovDistance(cam, part.Position)
 					if fovDist <= maxFov and IsVisible(part, AimConfig.WallCheck) then
 						local metric = fovDist
-						local worldDist = Cache.LocalRoot and (part.Position - Cache.LocalRoot.Position).Magnitude or 100
+						local studsDist = GetStudsDistance(part.Position)
 						local hpRatio = hum and math.clamp(hum.Health / math.max(1, hum.MaxHealth), 0, 1) or 1
 
-						if AimConfig.PriorityMode == "Distance" then
-							metric = worldDist
+						if AimConfig.PriorityMode == "Crosshair" then
+							metric = fovDist
+						elseif AimConfig.PriorityMode == "Distance" then
+							metric = studsDist
 						elseif AimConfig.PriorityMode == "LowestHP" then
-							metric = (hpRatio * 1000) + fovDist
+							metric = (hpRatio * 400) + fovDist
 						elseif AimConfig.PriorityMode == "Smart" then
-							metric = (fovDist * 1.0) + (worldDist * 0.12) + (hpRatio * 45)
+							metric = (fovDist * 1.15) + (studsDist * 0.04) + (hpRatio * 25)
 						end
 
 						if metric < bestScore then
@@ -794,23 +979,24 @@ end
 
 local function ComputeSmoothAlpha(dt, fovErrorPx)
 	local s = AimConfig.Smoothness
-	if AimConfig.SmoothingMode == "Instant" or s >= 0.98 then
+	if AimConfig.SmoothingMode == "Instant" or s >= 0.99 then
 		return 1
 	end
 	local clampedDt = math.clamp(dt, 0.001, 0.05)
 	if AimConfig.SmoothingMode == "Linear" then
-		return math.clamp(s * clampedDt * 22, 0.05, 1)
+		return math.clamp(s * clampedDt * 24, 0.04, 1)
 	elseif AimConfig.SmoothingMode == "Exponential" then
-		return math.clamp(1 - math.pow(1 - s, clampedDt * 60), 0.06, 1)
+		return math.clamp(1 - math.pow(1 - s, clampedDt * 60), 0.05, 1)
 	else
-		local boost = math.clamp(fovErrorPx / 180, 0.35, 1.25)
-		return math.clamp((1 - math.pow(1 - s, clampedDt * 55)) * boost, 0.06, 1)
+		local boost = math.clamp(fovErrorPx / 160, 0.35, 1.25)
+		return math.clamp((1 - math.pow(1 - s, clampedDt * 55)) * boost, 0.05, 1)
 	end
 end
 
 local function StepAimAssist(dt)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
+	local maxFov = GetEffectiveFovRadius()
 
 	if IsAimActive() then
 		local justStarted = not State.WasAiming
@@ -818,10 +1004,19 @@ local function StepAimAssist(dt)
 		if plr and part and part.Parent then
 			local entry = Cache.Players[plr]
 			local aimPos = PredictTargetPosition(entry, part)
-			State.LockedPredictedPos = aimPos
 
+			-- Strict FOV guard: never aim if target or predicted aim point left the FOV circle
+			if not IsTargetInStrictFov(cam, part, aimPos, maxFov) then
+				State.LockedPlayer = nil
+				State.LockedPart = nil
+				State.LockedPredictedPos = nil
+				State.WasAiming = true
+				return
+			end
+
+			State.LockedPredictedPos = aimPos
 			local fovErr = GetScreenFovDistance(cam, aimPos)
-			if fovErr > AimConfig.DeadzonePx then
+			if fovErr > AimConfig.DeadzonePx and fovErr <= (maxFov + 12) then
 				local camPos = cam.CFrame.Position
 				local deltaVec = aimPos - camPos
 				if deltaVec.Magnitude > 0.01 then
@@ -859,6 +1054,19 @@ local function GetEquippedTool()
 	return nil
 end
 
+local function PulseMobileTouchFire(isDown)
+	if not TriggerConfig.MobileTouchFire then return end
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(800, 450)
+	-- Common mobile right-side fire touch zone + center tap fallback
+	local touchPos = Vector2.new(vp.X * 0.84, vp.Y * 0.72)
+	if VirtualInputManager then
+		pcall(function()
+			VirtualInputManager:SendTouchEvent(99, isDown and Enum.UserInputState.Begin.Value or Enum.UserInputState.End.Value, touchPos.X, touchPos.Y)
+		end)
+	end
+end
+
 local function SendPrimaryFirePulse(holdState)
 	local tool = GetEquippedTool()
 	if tool and holdState ~= false then
@@ -866,6 +1074,8 @@ local function SendPrimaryFirePulse(holdState)
 	end
 
 	if holdState == true then
+		State.TriggerTouchActive = true
+		PulseMobileTouchFire(true)
 		if typeof(mouse1press) == "function" then
 			pcall(mouse1press)
 		elseif VirtualInputManager then
@@ -876,6 +1086,8 @@ local function SendPrimaryFirePulse(holdState)
 			end)
 		end
 	elseif holdState == false then
+		State.TriggerTouchActive = false
+		PulseMobileTouchFire(false)
 		if typeof(mouse1release) == "function" then
 			pcall(mouse1release)
 		elseif VirtualInputManager then
@@ -886,6 +1098,8 @@ local function SendPrimaryFirePulse(holdState)
 			end)
 		end
 	else
+		PulseMobileTouchFire(true)
+		task.delay(0.03, function() PulseMobileTouchFire(false) end)
 		if typeof(mouse1click) == "function" then
 			pcall(mouse1click)
 		elseif VirtualInputManager then
@@ -905,7 +1119,7 @@ TriggerRayParams.IgnoreWater = true
 
 local function FindCrosshairTriggerTarget(cam)
 	local origin = cam.CFrame.Position
-	local dir = cam.CFrame.LookVector * (TriggerConfig.MaxMeters / 0.28)
+	local dir = cam.CFrame.LookVector * TriggerConfig.MaxStuds
 	TriggerRayParams.FilterDescendantsInstances = Cache.LocalChar and {Cache.LocalChar} or {}
 	local hit = workspace:Raycast(origin, dir, TriggerRayParams)
 	if hit and hit.Instance then
@@ -926,7 +1140,7 @@ local function FindCrosshairTriggerTarget(cam)
 			if plr ~= LocalPlayer and entry.Char and entry.Hum and entry.Hum.Health > 0 and not IsSameTeam(plr, TriggerConfig.TeamCheck) then
 				local checkParts = TriggerConfig.HeadOnly and {entry.Parts.Head} or {entry.Parts.Head, entry.Parts.UpperTorso, entry.Parts.HumanoidRootPart}
 				for _, p in ipairs(checkParts) do
-					if p and p.Parent and IsWithinMaxMeters(p, TriggerConfig.MaxMeters) then
+					if p and p.Parent and IsWithinMaxStuds(p, TriggerConfig.MaxStuds) then
 						local fovDist = GetScreenFovDistance(cam, p.Position)
 						if fovDist <= TriggerConfig.MagnetPx and IsVisible(p, TriggerConfig.WallCheck) then
 							return plr, p
@@ -940,8 +1154,9 @@ local function FindCrosshairTriggerTarget(cam)
 end
 
 local function ReleaseTriggerHold()
-	if State.TriggerHoldingClick then
+	if State.TriggerHoldingClick or State.TriggerTouchActive then
 		State.TriggerHoldingClick = false
+		State.TriggerTouchActive = false
 		SendPrimaryFirePulse(false)
 	end
 end
@@ -1011,15 +1226,15 @@ local HasDrawing = (typeof(Drawing) == "table" and typeof(Drawing.new) == "funct
 local FovCircle, TargetSnapline, PredDot
 if HasDrawing then
 	FovCircle = Drawing.new("Circle")
-	FovCircle.Thickness = 1.3
-	FovCircle.NumSides = 56
+	FovCircle.Thickness = 1.4
+	FovCircle.NumSides = 60
 	FovCircle.Filled = false
-	FovCircle.Transparency = 0.65
+	FovCircle.Transparency = 0.72
 	FovCircle.Visible = false
 
 	TargetSnapline = Drawing.new("Line")
 	TargetSnapline.Thickness = 1.3
-	TargetSnapline.Transparency = 0.8
+	TargetSnapline.Transparency = 0.85
 	TargetSnapline.Visible = false
 
 	PredDot = Drawing.new("Circle")
@@ -1027,7 +1242,7 @@ if HasDrawing then
 	PredDot.NumSides = 20
 	PredDot.Radius = 4.5
 	PredDot.Filled = true
-	PredDot.Transparency = 0.9
+	PredDot.Transparency = 0.92
 	PredDot.Visible = false
 end
 
@@ -1143,7 +1358,9 @@ RunService.RenderStepped:Connect(function(dt)
 		if UI.StatsHudFrame and UI.StatsHudLabel then
 			UI.StatsHudFrame.Visible = SafetyConfig.ShowStatsHud
 			if SafetyConfig.ShowStatsHud then
-				UI.StatsHudLabel.Text = string.format("FPS: %d | Ping: %dms", State.CurrentFps, State.CurrentPingMs)
+				local prof = GameProfiles[State.ActiveGameId]
+				local tag = prof and prof.Label or State.ActiveGameId
+				UI.StatsHudLabel.Text = string.format("%s | FPS:%d | %dms", tag, State.CurrentFps, State.CurrentPingMs)
 			end
 		end
 	end
@@ -1151,18 +1368,20 @@ RunService.RenderStepped:Connect(function(dt)
 	local vp = cam.ViewportSize
 	local cx, cy = vp.X * 0.5, vp.Y * 0.5
 	local centerVec = Vector2.new(cx, cy)
-	local isLocked = (State.LockedPlayer ~= nil and State.LockedPart ~= nil and IsAimActive())
+	local activeFov = GetEffectiveFovRadius()
+	local isLocked = (State.LockedPlayer ~= nil and State.LockedPart ~= nil and State.LockedPredictedPos ~= nil and IsAimActive())
 
 	if FovCircle then
 		FovCircle.Visible = AimConfig.Enabled and AimConfig.ShowFovCircle
-		FovCircle.Radius = GetEffectiveFovRadius()
+		FovCircle.Radius = activeFov
 		FovCircle.Color = isLocked and Color3.fromRGB(244, 63, 94) or State.CurrentTheme.Accent
 		FovCircle.Position = centerVec
 	end
 
 	if isLocked and State.LockedPredictedPos then
 		local sp, onScreen = cam:WorldToViewportPoint(State.LockedPredictedPos)
-		if onScreen and sp.Z > 0 then
+		local predFovDist = onScreen and sp.Z > 0 and GetScreenFovDistance(cam, State.LockedPredictedPos) or math.huge
+		if onScreen and sp.Z > 0 and predFovDist <= (activeFov + 12) then
 			local targetVec = Vector2.new(sp.X, sp.Y)
 			if TargetSnapline then
 				TargetSnapline.Visible = AimConfig.ShowSnapline
@@ -1171,7 +1390,7 @@ RunService.RenderStepped:Connect(function(dt)
 				TargetSnapline.To = targetVec
 			end
 			if PredDot then
-				PredDot.Visible = AimConfig.ShowPredDot
+				PredDot.Visible = AimConfig.ShowPredDot and AimConfig.PredictionEnabled
 				PredDot.Color = Color3.fromRGB(250, 204, 21)
 				PredDot.Position = targetVec
 			end
@@ -1184,9 +1403,9 @@ RunService.RenderStepped:Connect(function(dt)
 			local pEntry = Cache.Players[State.LockedPlayer]
 			local hum = pEntry and pEntry.Hum
 			local hp = hum and math.clamp(math.floor((hum.Health / math.max(1, hum.MaxHealth)) * 100), 0, 100) or 0
-			local distM = Cache.LocalRoot and math.floor(((Cache.LocalRoot.Position - State.LockedPart.Position).Magnitude) * 0.28 + 0.5) or 0
+			local studs = math.floor(GetStudsDistance(State.LockedPart.Position) + 0.5)
 			UI.TargetHudFrame.Visible = AimConfig.ShowTargetHud
-			UI.TargetHudLabel.Text = string.format("LOCK: %s | %d%% | %dm", State.LockedPlayer.DisplayName, hp, distM)
+			UI.TargetHudLabel.Text = string.format("LOCK: %s | %d%% | %d st", State.LockedPlayer.DisplayName, hp, studs)
 		end
 	else
 		if TargetSnapline then TargetSnapline.Visible = false end
@@ -1222,8 +1441,10 @@ RunService.RenderStepped:Connect(function(dt)
 			local head = pCache.Parts.Head
 			local skipTeam = EspConfig.TeamCheck and LocalPlayer.Team and plr.Team and (LocalPlayer.Team == plr.Team)
 			local skipWanted = EspConfig.WantedOnly and (not isWanted)
+			local studs = hrp and GetStudsDistance(hrp.Position) or math.huge
+			local overMaxStuds = (studs > EspConfig.MaxStuds)
 
-			if not char or not hum or hum.Health <= 0 or not hrp or not head or skipTeam or skipWanted then
+			if not char or not hum or hum.Health <= 0 or not hrp or not head or skipTeam or skipWanted or overMaxStuds then
 				HideEsp(entry)
 			else
 				local rootScreen, onScreen = cam:WorldToViewportPoint(hrp.Position)
@@ -1254,9 +1475,8 @@ RunService.RenderStepped:Connect(function(dt)
 							local hpPct = math.clamp(math.floor((hum.Health / math.max(1, hum.MaxHealth)) * 100), 0, 100)
 							table.insert(parts, tostring(hpPct) .. "%")
 						end
-						if EspConfig.Distance and Cache.LocalRoot then
-							local meters = math.floor(((Cache.LocalRoot.Position - hrp.Position).Magnitude) * 0.28 + 0.5)
-							table.insert(parts, tostring(meters) .. "m")
+						if EspConfig.Distance then
+							table.insert(parts, tostring(math.floor(studs + 0.5)) .. "st")
 						end
 						if #parts > 0 then
 							entry.Label.Color = highlightWanted and wantedColor or Color3.fromRGB(240, 244, 255)
@@ -1321,9 +1541,9 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
-local ColorBg = Color3.fromRGB(12, 14, 18)
-local ColorPanel = Color3.fromRGB(19, 23, 30)
-local ColorCard = Color3.fromRGB(24, 29, 38)
+local ColorBg = Color3.fromRGB(11, 13, 18)
+local ColorPanel = Color3.fromRGB(18, 22, 30)
+local ColorCard = Color3.fromRGB(24, 29, 39)
 local ColorAccent = Color3.fromRGB(16, 185, 129)
 local ColorAccentBright = Color3.fromRGB(52, 211, 153)
 local ColorStroke = Color3.fromRGB(38, 46, 60)
@@ -1358,10 +1578,10 @@ local keyEmb = BuildCustomEmblem(KeyTop, 20, ColorAccent, false)
 keyEmb.Position = UDim2.new(0, 12, 0.5, -10)
 
 local KeyHeaderLbl = Instance.new("TextLabel")
-KeyHeaderLbl.Size = UDim2.new(0, 140, 1, 0)
+KeyHeaderLbl.Size = UDim2.new(0, 160, 1, 0)
 KeyHeaderLbl.Position = UDim2.new(0, 40, 0, 0)
 KeyHeaderLbl.BackgroundTransparency = 1
-KeyHeaderLbl.Text = "Access Verification"
+KeyHeaderLbl.Text = "Universal Hub Access"
 KeyHeaderLbl.TextColor3 = ColorText
 KeyHeaderLbl.Font = Enum.Font.GothamBold
 KeyHeaderLbl.TextSize = 12
@@ -1399,7 +1619,7 @@ UI.KeyStatusLbl = Instance.new("TextLabel")
 UI.KeyStatusLbl.Size = UDim2.new(1, -24, 0, 16)
 UI.KeyStatusLbl.Position = UDim2.new(0, 12, 0, 84)
 UI.KeyStatusLbl.BackgroundTransparency = 1
-UI.KeyStatusLbl.Text = "Enter valid key to unlock loader"
+UI.KeyStatusLbl.Text = "Enter valid key to unlock game hub"
 UI.KeyStatusLbl.TextColor3 = ColorMuted
 UI.KeyStatusLbl.Font = Enum.Font.GothamSemibold
 UI.KeyStatusLbl.TextSize = 10
@@ -1437,8 +1657,8 @@ UI.LoaderGui.Enabled = false
 UI.LoaderGui.Parent = ParentTarget
 
 UI.LoaderFrame = Instance.new("Frame")
-UI.LoaderFrame.Size = UDim2.new(0, 504, 0, 238)
-UI.LoaderFrame.Position = UDim2.new(0.5, -252, 0.5, -119)
+UI.LoaderFrame.Size = UDim2.new(0, 560, 0, 248)
+UI.LoaderFrame.Position = UDim2.new(0.5, -280, 0.5, -124)
 UI.LoaderFrame.BackgroundColor3 = ColorBg
 UI.LoaderFrame.BorderSizePixel = 0
 UI.LoaderFrame.Parent = UI.LoaderGui
@@ -1455,6 +1675,17 @@ MakeDraggable(TopBar, UI.LoaderFrame)
 
 local loaderEmb = BuildCustomEmblem(TopBar, 22, ColorAccent, false)
 loaderEmb.Position = UDim2.new(0, 12, 0.5, -11)
+
+local LoaderTitle = Instance.new("TextLabel")
+LoaderTitle.Size = UDim2.new(0, 220, 1, 0)
+LoaderTitle.Position = UDim2.new(0, 40, 0, 0)
+LoaderTitle.BackgroundTransparency = 1
+LoaderTitle.Text = "Select Game Profile or Universal"
+LoaderTitle.TextColor3 = ColorText
+LoaderTitle.Font = Enum.Font.GothamBold
+LoaderTitle.TextSize = 11
+LoaderTitle.TextXAlignment = Enum.TextXAlignment.Left
+LoaderTitle.Parent = TopBar
 
 UI.LinkBtn = Instance.new("TextButton")
 UI.LinkBtn.Size = UDim2.new(0, 58, 0, 22)
@@ -1490,25 +1721,25 @@ UI.ExitBtn.Parent = TopBar
 Instance.new("UICorner", UI.ExitBtn).CornerRadius = UDim.new(0, 6)
 
 local LeftPanel = Instance.new("Frame")
-LeftPanel.Size = UDim2.new(0, 166, 1, -48)
-LeftPanel.Position = UDim2.new(0, 12, 0, 42)
+LeftPanel.Size = UDim2.new(0, 158, 1, -48)
+LeftPanel.Position = UDim2.new(0, 10, 0, 42)
 LeftPanel.BackgroundColor3 = ColorPanel
 LeftPanel.Parent = UI.LoaderFrame
 Instance.new("UICorner", LeftPanel).CornerRadius = UDim.new(0, 10)
 Instance.new("UIStroke", LeftPanel).Color = ColorStroke
 
 UI.PreviewImg = Instance.new("ImageLabel")
-UI.PreviewImg.Size = UDim2.new(1, -12, 0, 66)
+UI.PreviewImg.Size = UDim2.new(1, -12, 0, 74)
 UI.PreviewImg.Position = UDim2.new(0, 6, 0, 6)
 UI.PreviewImg.BackgroundColor3 = ColorCard
 UI.PreviewImg.ScaleType = Enum.ScaleType.Crop
-UI.PreviewImg.Image = "rbxassetid://15048569364"
+UI.PreviewImg.Image = GameProfiles.SanDiegoRP.Image
 UI.PreviewImg.Parent = LeftPanel
 Instance.new("UICorner", UI.PreviewImg).CornerRadius = UDim.new(0, 7)
 
 UI.SlotLabel = Instance.new("TextLabel")
 UI.SlotLabel.Size = UDim2.new(1, -14, 0, 16)
-UI.SlotLabel.Position = UDim2.new(0, 8, 0, 76)
+UI.SlotLabel.Position = UDim2.new(0, 8, 0, 84)
 UI.SlotLabel.BackgroundTransparency = 1
 UI.SlotLabel.Text = "San Diego RP"
 UI.SlotLabel.TextColor3 = ColorText
@@ -1518,10 +1749,10 @@ UI.SlotLabel.TextXAlignment = Enum.TextXAlignment.Left
 UI.SlotLabel.Parent = LeftPanel
 
 UI.LoadBtn = Instance.new("TextButton")
-UI.LoadBtn.Size = UDim2.new(1, -16, 0, 27)
-UI.LoadBtn.Position = UDim2.new(0, 8, 0, 115)
+UI.LoadBtn.Size = UDim2.new(1, -16, 0, 28)
+UI.LoadBtn.Position = UDim2.new(0, 8, 1, -68)
 UI.LoadBtn.BackgroundColor3 = ColorAccent
-UI.LoadBtn.Text = "Load Script"
+UI.LoadBtn.Text = "Launch Profile"
 UI.LoadBtn.TextColor3 = Color3.fromRGB(8, 12, 10)
 UI.LoadBtn.Font = Enum.Font.GothamBold
 UI.LoadBtn.TextSize = 11
@@ -1530,7 +1761,7 @@ Instance.new("UICorner", UI.LoadBtn).CornerRadius = UDim.new(0, 6)
 
 UI.CopyLoaderBtn = Instance.new("TextButton")
 UI.CopyLoaderBtn.Size = UDim2.new(0.5, -10, 0, 24)
-UI.CopyLoaderBtn.Position = UDim2.new(0, 8, 0, 148)
+UI.CopyLoaderBtn.Position = UDim2.new(0, 8, 1, -34)
 UI.CopyLoaderBtn.BackgroundColor3 = ColorCard
 UI.CopyLoaderBtn.Text = "Copy Loader"
 UI.CopyLoaderBtn.TextColor3 = ColorText
@@ -1541,19 +1772,22 @@ Instance.new("UICorner", UI.CopyLoaderBtn).CornerRadius = UDim.new(0, 5)
 
 UI.CopyUrlBtn = Instance.new("TextButton")
 UI.CopyUrlBtn.Size = UDim2.new(0.5, -10, 0, 24)
-UI.CopyUrlBtn.Position = UDim2.new(0.5, 2, 0, 148)
+UI.CopyUrlBtn.Position = UDim2.new(0.5, 2, 1, -34)
 UI.CopyUrlBtn.BackgroundColor3 = ColorCard
-UI.CopyUrlBtn.Text = "Copy URL"
+UI.CopyUrlBtn.Text = "Copy Repo"
 UI.CopyUrlBtn.TextColor3 = ColorText
 UI.CopyUrlBtn.Font = Enum.Font.GothamSemibold
 UI.CopyUrlBtn.TextSize = 9
 UI.CopyUrlBtn.Parent = LeftPanel
 Instance.new("UICorner", UI.CopyUrlBtn).CornerRadius = UDim.new(0, 5)
 
-UI.CardsContainer = Instance.new("Frame")
-UI.CardsContainer.Size = UDim2.new(1, -186, 1, -48)
-UI.CardsContainer.Position = UDim2.new(0, 184, 0, 42)
+UI.CardsContainer = Instance.new("ScrollingFrame")
+UI.CardsContainer.Size = UDim2.new(1, -182, 1, -48)
+UI.CardsContainer.Position = UDim2.new(0, 174, 0, 42)
 UI.CardsContainer.BackgroundTransparency = 1
+UI.CardsContainer.ScrollBarThickness = 2
+UI.CardsContainer.AutomaticCanvasSize = Enum.AutomaticSize.X
+UI.CardsContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
 UI.CardsContainer.Parent = UI.LoaderFrame
 
 local CardsLayout = Instance.new("UIListLayout", UI.CardsContainer)
@@ -1569,7 +1803,7 @@ UI.ObsidianGui.Enabled = false
 UI.ObsidianGui.Parent = ParentTarget
 
 UI.StatsHudFrame = Instance.new("Frame")
-UI.StatsHudFrame.Size = UDim2.new(0, 126, 0, 22)
+UI.StatsHudFrame.Size = UDim2.new(0, 176, 0, 22)
 UI.StatsHudFrame.Position = UDim2.new(0, 10, 1, -30)
 UI.StatsHudFrame.BackgroundColor3 = State.CurrentTheme.Sidebar
 UI.StatsHudFrame.BackgroundTransparency = 0.12
@@ -1584,15 +1818,15 @@ UI.StatsHudLabel = Instance.new("TextLabel")
 UI.StatsHudLabel.Size = UDim2.new(1, -8, 1, 0)
 UI.StatsHudLabel.Position = UDim2.new(0, 4, 0, 0)
 UI.StatsHudLabel.BackgroundTransparency = 1
-UI.StatsHudLabel.Text = "FPS: 60 | Ping: 45ms"
+UI.StatsHudLabel.Text = "San Diego RP | FPS:60 | 45ms"
 UI.StatsHudLabel.TextColor3 = ColorText
 UI.StatsHudLabel.Font = Enum.Font.Code
-UI.StatsHudLabel.TextSize = 10
+UI.StatsHudLabel.TextSize = 9
 UI.StatsHudLabel.Parent = UI.StatsHudFrame
 
 UI.TargetHudFrame = Instance.new("Frame")
-UI.TargetHudFrame.Size = UDim2.new(0, 210, 0, 24)
-UI.TargetHudFrame.Position = UDim2.new(0.5, -105, 0, 12)
+UI.TargetHudFrame.Size = UDim2.new(0, 224, 0, 24)
+UI.TargetHudFrame.Position = UDim2.new(0.5, -112, 0, 12)
 UI.TargetHudFrame.BackgroundColor3 = State.CurrentTheme.Sidebar
 UI.TargetHudFrame.BackgroundTransparency = 0.1
 UI.TargetHudFrame.Visible = false
@@ -1698,8 +1932,8 @@ UserInputService.InputEnded:Connect(function(input)
 	if input == State.ActiveAimInput then StopHoldingAim() end
 end)
 UI.ObsMain = Instance.new("Frame")
-UI.ObsMain.Size = UDim2.new(0, 540, 0, 276)
-UI.ObsMain.Position = UDim2.new(0.5, -270, 0.5, -138)
+UI.ObsMain.Size = UDim2.new(0, 554, 0, 282)
+UI.ObsMain.Position = UDim2.new(0.5, -277, 0.5, -141)
 UI.ObsMain.BackgroundColor3 = State.CurrentTheme.Bg
 UI.ObsMain.BorderSizePixel = 0
 UI.ObsMain.Parent = UI.ObsidianGui
@@ -1720,7 +1954,7 @@ local obsHeaderEmb, obsHeadS1, obsHeadS2, obsHeadCore = BuildCustomEmblem(UI.Obs
 obsHeaderEmb.Position = UDim2.new(0, 10, 0.5, -11)
 
 UI.HeaderTitleLbl = Instance.new("TextLabel")
-UI.HeaderTitleLbl.Size = UDim2.new(0, 230, 1, 0)
+UI.HeaderTitleLbl.Size = UDim2.new(0, 210, 1, 0)
 UI.HeaderTitleLbl.Position = UDim2.new(0, 38, 0, 0)
 UI.HeaderTitleLbl.BackgroundTransparency = 1
 UI.HeaderTitleLbl.Text = "San Diego RP"
@@ -1731,8 +1965,8 @@ UI.HeaderTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
 UI.HeaderTitleLbl.Parent = UI.ObsTop
 
 UI.HeaderBadge = Instance.new("Frame")
-UI.HeaderBadge.Size = UDim2.new(0, 74, 0, 18)
-UI.HeaderBadge.Position = UDim2.new(1, -134, 0.5, -9)
+UI.HeaderBadge.Size = UDim2.new(0, 82, 0, 18)
+UI.HeaderBadge.Position = UDim2.new(1, -142, 0.5, -9)
 UI.HeaderBadge.BackgroundColor3 = State.CurrentTheme.Card
 UI.HeaderBadge.Parent = UI.ObsTop
 Instance.new("UICorner", UI.HeaderBadge).CornerRadius = UDim.new(1, 0)
@@ -1785,7 +2019,7 @@ local bubbleEmb, bubS1, bubS2, bubCore = BuildCustomEmblem(UI.ObsBubble, 28, Sta
 bubbleEmb.Position = UDim2.new(0.5, -14, 0.5, -14)
 
 UI.ObsNav = Instance.new("Frame")
-UI.ObsNav.Size = UDim2.new(0, 124, 1, -44)
+UI.ObsNav.Size = UDim2.new(0, 128, 1, -44)
 UI.ObsNav.Position = UDim2.new(0, 8, 0, 39)
 UI.ObsNav.BackgroundColor3 = State.CurrentTheme.Sidebar
 UI.ObsNav.Parent = UI.ObsMain
@@ -1794,8 +2028,8 @@ UI.NavStroke = Instance.new("UIStroke", UI.ObsNav)
 UI.NavStroke.Color = State.CurrentTheme.Border
 
 UI.ObsContent = Instance.new("ScrollingFrame")
-UI.ObsContent.Size = UDim2.new(1, -144, 1, -44)
-UI.ObsContent.Position = UDim2.new(0, 138, 0, 39)
+UI.ObsContent.Size = UDim2.new(1, -148, 1, -44)
+UI.ObsContent.Position = UDim2.new(0, 142, 0, 39)
 UI.ObsContent.BackgroundColor3 = State.CurrentTheme.Sidebar
 UI.ObsContent.ScrollBarThickness = 3
 UI.ObsContent.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -1843,24 +2077,20 @@ LocalPlayer.OnTeleport:Connect(function()
 end)
 
 local function SyncGameHeaderLabels()
-	if State.ActiveGameId == "UrbanReload" then
-		UI.HeaderTitleLbl.Text = "Urban Reload"
-		UI.HeaderBadgeLbl.Text = "COMBAT"
-	else
-		UI.HeaderTitleLbl.Text = "San Diego RP"
-		UI.HeaderBadgeLbl.Text = "RP MODE"
-	end
+	local prof = GameProfiles[State.ActiveGameId] or GameProfiles.Universal
+	UI.HeaderTitleLbl.Text = prof.Label
+	UI.HeaderBadgeLbl.Text = prof.Badge
 	UI.HeaderBadgeLbl.TextColor3 = State.CurrentTheme.Accent
 end
 
 local function ApplyUiCompactness(compact)
 	SafetyConfig.CompactUi = compact
 	if compact then
-		UI.ObsMain.Size = UDim2.new(0, 480, 0, 232)
-		UI.ObsMain.Position = UDim2.new(0.5, -240, 0.5, -116)
+		UI.ObsMain.Size = UDim2.new(0, 488, 0, 236)
+		UI.ObsMain.Position = UDim2.new(0.5, -244, 0.5, -118)
 	else
-		UI.ObsMain.Size = UDim2.new(0, 540, 0, 276)
-		UI.ObsMain.Position = UDim2.new(0.5, -270, 0.5, -138)
+		UI.ObsMain.Size = UDim2.new(0, 554, 0, 282)
+		UI.ObsMain.Position = UDim2.new(0.5, -277, 0.5, -141)
 	end
 end
 
@@ -1967,7 +2197,7 @@ local function AddCycleAction(labelText, list, currentVal, onCycle)
 	row.Parent = UI.ObsContent
 	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(0.58, -8, 1, 0)
+	lbl.Size = UDim2.new(0.56, -8, 1, 0)
 	lbl.Position = UDim2.new(0, 8, 0, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = labelText
@@ -1977,8 +2207,8 @@ local function AddCycleAction(labelText, list, currentVal, onCycle)
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Parent = row
 	local actBtn = Instance.new("TextButton")
-	actBtn.Size = UDim2.new(0, 114, 0, 20)
-	actBtn.Position = UDim2.new(1, -122, 0.5, -10)
+	actBtn.Size = UDim2.new(0, 118, 0, 20)
+	actBtn.Position = UDim2.new(1, -126, 0.5, -10)
 	actBtn.BackgroundColor3 = State.CurrentTheme.Accent
 	actBtn.Text = tostring(list[idx])
 	actBtn.TextColor3 = ColorText
@@ -2002,7 +2232,7 @@ local function AddAction(labelText, btnText, onClick)
 	row.Parent = UI.ObsContent
 	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(0.58, -8, 1, 0)
+	lbl.Size = UDim2.new(0.56, -8, 1, 0)
 	lbl.Position = UDim2.new(0, 8, 0, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = labelText
@@ -2012,8 +2242,8 @@ local function AddAction(labelText, btnText, onClick)
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Parent = row
 	local actBtn = Instance.new("TextButton")
-	actBtn.Size = UDim2.new(0, 114, 0, 20)
-	actBtn.Position = UDim2.new(1, -122, 0.5, -10)
+	actBtn.Size = UDim2.new(0, 118, 0, 20)
+	actBtn.Position = UDim2.new(1, -126, 0.5, -10)
 	actBtn.BackgroundColor3 = State.CurrentTheme.Accent
 	actBtn.Text = btnText
 	actBtn.TextColor3 = ColorText
@@ -2081,7 +2311,7 @@ local Tabs = {
 	{
 		Name = "Aimbot",
 		Build = function()
-			AddSectionBanner("AIMBOT ENGINE")
+			AddSectionBanner("AIMBOT ENGINE & TARGET FOCUS")
 			AddToggle("Aimbot Master", AimConfig.Enabled, function(v)
 				AimConfig.Enabled = v
 				State.ToggleActive = false
@@ -2101,20 +2331,35 @@ local Tabs = {
 				AimConfig.PriorityMode = v
 				State.LockedPlayer = nil
 			end)
+			AddCycleAction("Lock Behavior", LockBehaviorCycle, AimConfig.LockBehavior, function(v)
+				AimConfig.LockBehavior = v
+				State.LockedPlayer = nil
+			end)
 			AddCycleAction("Smoothing Curve", SmoothModeCycle, AimConfig.SmoothingMode, function(v)
 				AimConfig.SmoothingMode = v
 			end)
 			AddStepper("Smoothness", AimConfig.Smoothness, 0.04, 0.10, 1.00, true, function(v) AimConfig.Smoothness = v end)
 			AddStepper("Anti-Jitter Deadzone", AimConfig.DeadzonePx, 0.5, 0.0, 10.0, true, function(v) AimConfig.DeadzonePx = v end)
-			AddStepper("FOV Radius (px)", AimConfig.FovRadius, 15, 40, 380, false, function(v) AimConfig.FovRadius = v end)
-			AddStepper("Max Distance (m)", AimConfig.MaxLockMeters, 50, 15, 1000, false, function(v) AimConfig.MaxLockMeters = v end)
+			AddStepper("Strict FOV Radius (px)", AimConfig.FovRadius, 15, 40, 380, false, function(v) AimConfig.FovRadius = v end)
+			AddStepper("Max Lock Distance (st)", AimConfig.MaxLockStuds, 50, 50, 1500, false, function(v) AimConfig.MaxLockStuds = v end)
 			AddStepper("Switch Delay (ms)", AimConfig.SwitchDelayMs, 25, 0, 400, false, function(v) AimConfig.SwitchDelayMs = v end)
-			AddSectionBanner("VELOCITY & PING PREDICTION")
-			AddToggle("Velocity Prediction", AimConfig.PredictionEnabled, function(v) AimConfig.PredictionEnabled = v end)
+			AddAction("Drop / Retarget Lock", "New Target", function(btn)
+				State.LockedPlayer = nil
+				State.LockedPart = nil
+				State.LockedPredictedPos = nil
+				AcquireTarget(true)
+				btn.Text = "Refreshed!"
+				task.delay(0.6, function() if btn then btn.Text = "New Target" end end)
+			end)
+			AddSectionBanner("VELOCITY & DROP PREDICTION")
+			AddToggle("Velocity Prediction", AimConfig.PredictionEnabled, function(v)
+				AimConfig.PredictionEnabled = v
+				if not v then State.LockedPredictedPos = State.LockedPart and State.LockedPart.Position or nil end
+			end)
 			AddToggle("Ping Compensation", AimConfig.PingCompensation, function(v) AimConfig.PingCompensation = v end)
 			AddStepper("Lead Time (s)", AimConfig.PredictionLead, 0.02, 0.00, 0.35, true, function(v) AimConfig.PredictionLead = v end)
-			AddStepper("Bullet Drop Boost", AimConfig.DropCompensation, 0.05, 0.00, 0.50, true, function(v) AimConfig.DropCompensation = v end)
-			AddSectionBanner("LOCKS & VISUAL INDICATORS")
+			AddStepper("Bullet Drop (0=Off)", AimConfig.DropCompensation, 0.05, 0.00, 0.50, true, function(v) AimConfig.DropCompensation = v end)
+			AddSectionBanner("VISUALS & FILTERS")
 			AddToggle("Show FOV Circle", AimConfig.ShowFovCircle, function(v) AimConfig.ShowFovCircle = v end)
 			AddToggle("Target Snapline", AimConfig.ShowSnapline, function(v) AimConfig.ShowSnapline = v end)
 			AddToggle("Predicted Hit Dot", AimConfig.ShowPredDot, function(v) AimConfig.ShowPredDot = v end)
@@ -2132,11 +2377,12 @@ local Tabs = {
 	{
 		Name = "TriggerBot",
 		Build = function()
-			AddSectionBanner("UNIVERSAL TRIGGERBOT")
+			AddSectionBanner("MOBILE & UNIVERSAL TRIGGERBOT")
 			AddToggle("TriggerBot Master", TriggerConfig.Enabled, function(v)
 				TriggerConfig.Enabled = v
 				if not v then ReleaseTriggerHold() end
 			end)
+			AddToggle("Mobile Touch Tap Fire", TriggerConfig.MobileTouchFire, function(v) TriggerConfig.MobileTouchFire = v end)
 			AddCycleAction("Activation Mode", TriggerModeCycle, TriggerConfig.Mode, function(v)
 				TriggerConfig.Mode = v
 				ReleaseTriggerHold()
@@ -2148,7 +2394,7 @@ local Tabs = {
 			AddStepper("Reaction Delay (ms)", TriggerConfig.DelayMs, 10, 0, 300, false, function(v) TriggerConfig.DelayMs = v end)
 			AddStepper("Shot Cooldown (ms)", TriggerConfig.CooldownMs, 15, 30, 500, false, function(v) TriggerConfig.CooldownMs = v end)
 			AddStepper("Crosshair Magnet (px)", TriggerConfig.MagnetPx, 2, 0, 30, false, function(v) TriggerConfig.MagnetPx = v end)
-			AddStepper("Max Trigger Dist (m)", TriggerConfig.MaxMeters, 25, 15, 800, false, function(v) TriggerConfig.MaxMeters = v end)
+			AddStepper("Max Trigger Dist (st)", TriggerConfig.MaxStuds, 50, 50, 1200, false, function(v) TriggerConfig.MaxStuds = v end)
 			AddSectionBanner("TRIGGER FILTERS")
 			AddToggle("Headshot Only Trigger", TriggerConfig.HeadOnly, function(v) TriggerConfig.HeadOnly = v end)
 			AddToggle("Trigger Team Check", TriggerConfig.TeamCheck, function(v) TriggerConfig.TeamCheck = v end)
@@ -2158,8 +2404,9 @@ local Tabs = {
 	{
 		Name = "Game Hub",
 		Build = function()
-			AddAction("Active Game Profile", State.ActiveGameId == "UrbanReload" and "Urban Reload" or "San Diego RP", function()
-				State.ActiveGameId = (State.ActiveGameId == "SanDiegoRP") and "UrbanReload" or "SanDiegoRP"
+			AddSectionBanner("ACTIVE GAME PROFILE (SEPARATE AIMBOTS)")
+			AddCycleAction("Switch Profile", GameOrder, State.ActiveGameId, function(chosenId)
+				ApplyGameProfile(chosenId, true)
 				SyncGameHeaderLabels()
 				SelectTab(3)
 			end)
@@ -2179,7 +2426,7 @@ local Tabs = {
 					PanicResetAll()
 					TeleportService:Teleport(game.PlaceId, LocalPlayer)
 				end)
-			else
+			elseif State.ActiveGameId == "UrbanReload" then
 				AddSectionBanner("URBAN RELOAD TOOLS")
 				AddToggle("Wide Reload FOV (235px)", GameFeatureConfig.ReloadWideFovAssist, function(v) GameFeatureConfig.ReloadWideFovAssist = v end)
 				AddAction("Quick Swap Head / Torso", AimConfig.AimPart, function(btn)
@@ -2194,16 +2441,48 @@ local Tabs = {
 					btn.Text = "Locked!"
 					task.delay(0.7, function() if btn then btn.Text = "Refresh Lock" end end)
 				end)
+			elseif State.ActiveGameId == "RoCam" then
+				AddSectionBanner("RO-CAM BODYCAM TOOLS")
+				AddToggle("Steady Bodycam Assist", GameFeatureConfig.RoCamSteadyCam, function(v) GameFeatureConfig.RoCamSteadyCam = v end)
+				AddToggle("Night Brightness Boost", GameFeatureConfig.RoCamNightSpot, function(v)
+					GameFeatureConfig.RoCamNightSpot = v
+					if v then
+						Lighting.Brightness = math.max(Lighting.Brightness, 2.5)
+						Lighting.ClockTime = 14
+					end
+				end)
+				AddAction("Quick Swap Head / Torso", AimConfig.AimPart, function(btn)
+					AimConfig.AimPart = (AimConfig.AimPart == "Head") and "UpperTorso" or "Head"
+					State.LockedPart = nil
+					btn.Text = AimConfig.AimPart
+				end)
+			else
+				AddSectionBanner("UNIVERSAL ALL-GAME TOOLS")
+				AddToggle("Anti-AFK Session Guard", SafetyConfig.AntiAfk, function(v) SetAntiAfk(v) end)
+				AddAction("Reset To Universal Default", "Apply Preset", function(btn)
+					ApplyGameProfile("Universal", true)
+					btn.Text = "Applied!"
+					task.delay(0.7, function() if btn then btn.Text = "Apply Preset" end end)
+				end)
+				AddAction("Rejoin Server", "Rejoin", function()
+					SaveConfigNow()
+					PanicResetAll()
+					TeleportService:Teleport(game.PlaceId, LocalPlayer)
+				end)
 			end
 		end
-	},
+	}
 	{
 		Name = "ESP / Visuals",
 		Build = function()
+			AddSectionBanner("ESP DISTANCE & VISIBILITY")
+			AddStepper("Max ESP Distance (st)", EspConfig.MaxStuds, 50, 25, 1500, false, function(v)
+				EspConfig.MaxStuds = v
+			end)
 			AddToggle("Box ESP", EspConfig.Boxes, function(v) EspConfig.Boxes = v end)
 			AddToggle("Name ESP", EspConfig.Names, function(v) EspConfig.Names = v end)
 			AddToggle("Health % ESP", EspConfig.Health, function(v) EspConfig.Health = v end)
-			AddToggle("Distance ESP", EspConfig.Distance, function(v) EspConfig.Distance = v end)
+			AddToggle("Distance (Studs) ESP", EspConfig.Distance, function(v) EspConfig.Distance = v end)
 			AddToggle("Head Dot ESP", EspConfig.HeadDot, function(v) EspConfig.HeadDot = v end)
 			AddToggle("Skeleton ESP", EspConfig.Skeleton, function(v) EspConfig.Skeleton = v end)
 			AddToggle("Tracers", EspConfig.Tracers, function(v) EspConfig.Tracers = v end)
@@ -2214,6 +2493,7 @@ local Tabs = {
 	{
 		Name = "Performance & UI",
 		Build = function()
+			AddSectionBanner("PERFORMANCE & BUTTON LAYOUT")
 			AddToggle("FPS Unlocker", SafetyConfig.FpsUnlocker, function(v)
 				SafetyConfig.FpsUnlocker = v
 				ApplyFpsCap()
@@ -2223,7 +2503,7 @@ local Tabs = {
 				if SafetyConfig.FpsUnlocker then ApplyFpsCap() end
 			end)
 			AddToggle("FPS Booster (Low Mesh)", SafetyConfig.FpsBoost, function(v) ApplyFpsBoost(v) end)
-			AddToggle("FPS & Ping HUD", SafetyConfig.ShowStatsHud, function(v)
+			AddToggle("Profile & FPS HUD", SafetyConfig.ShowStatsHud, function(v)
 				SafetyConfig.ShowStatsHud = v
 				UI.StatsHudFrame.Visible = v
 			end)
@@ -2335,42 +2615,51 @@ UI.VerifyBtn.MouseButton1Click:Connect(function()
 	end
 end)
 
-local Modules = {
-	{Id = "SanDiegoRP", Title = "San Diego RP", Status = "Ready", Unlocked = true, Image = "rbxassetid://15048569364", Url = "https://raw.githubusercontent.com/example/module/main/sandiego_rp.lua"},
-	{Id = "UrbanReload", Title = "Urban Reload", Status = "Ready", Unlocked = true, Image = "rbxassetid://15048569364", Url = "https://raw.githubusercontent.com/example/module/main/urban_reload.lua"},
-	{Id = "LockedSlot", Title = "Locked Slot", Status = "Locked", Unlocked = false}
-}
+local LoaderCards = {}
+for _, id in ipairs(GameOrder) do
+	local p = GameProfiles[id]
+	table.insert(LoaderCards, {
+		Id = id,
+		Title = p.Label,
+		Badge = p.Badge,
+		Image = p.Image
+	})
+end
 
-local ActiveModule = Modules[1]
+local ActiveCard = LoaderCards[1]
 local cardStrokes = {}
 
-local function OpenObsidianFeaturesFor(mod)
-	if mod and mod.Id and mod.Id ~= "LockedSlot" then State.ActiveGameId = mod.Id end
+local function OpenObsidianFeaturesFor(card)
+	if card and card.Id then
+		ApplyGameProfile(card.Id, true)
+	end
 	SyncGameHeaderLabels()
 	if State.ActiveTabIndex == 3 then SelectTab(3) end
-	SaveConfigNow()
 	UI.LoaderGui.Enabled = false
 	UI.ObsidianGui.Enabled = true
 	UI.ObsMain.Visible = true
 	UI.ObsBubble.Visible = false
 end
 
-local function SelectModuleCard(mod)
-	ActiveModule = mod
-	if mod.Id and mod.Id ~= "LockedSlot" then State.ActiveGameId = mod.Id end
-	UI.SlotLabel.Text = mod.Title
-	if mod.Image then UI.PreviewImg.Image = mod.Image end
+local function SelectModuleCard(card)
+	ActiveCard = card
+	if card and card.Id then
+		State.ActiveGameId = card.Id
+	end
+	UI.SlotLabel.Text = card.Title
+	if card.Image then UI.PreviewImg.Image = card.Image end
 	for item, strokeObj in pairs(cardStrokes) do
-		strokeObj.Color = (item == mod) and ColorAccent or ColorStroke
-		strokeObj.Thickness = (item == mod) and 1.5 or 1
+		strokeObj.Color = (item == card) and ColorAccent or ColorStroke
+		strokeObj.Thickness = (item == card) and 1.6 or 1
 	end
 	SyncGameHeaderLabels()
 end
 
-for _, m in ipairs(Modules) do
-	if m.Id == State.ActiveGameId then ActiveModule = m break end
+for _, c in ipairs(LoaderCards) do
+	if c.Id == State.ActiveGameId then ActiveCard = c break end
 end
 
+local RepoRawBase = "https://raw.githubusercontent.com/Frenetic6/Universal/main/part1.lua"
 UI.LinkBtn.MouseButton1Click:Connect(function() CopyValue(UI.LinkBtn, "https://discord.gg/example", "Invite") end)
 UI.HideBtn.MouseButton1Click:Connect(function() UI.LoaderFrame.Visible = not UI.LoaderFrame.Visible end)
 UI.ExitBtn.MouseButton1Click:Connect(function()
@@ -2380,71 +2669,66 @@ UI.ExitBtn.MouseButton1Click:Connect(function()
 	UI.LoaderGui:Destroy()
 	UI.ObsidianGui:Destroy()
 end)
-UI.LoadBtn.MouseButton1Click:Connect(function() OpenObsidianFeaturesFor(ActiveModule) end)
-UI.CopyLoaderBtn.MouseButton1Click:Connect(function() CopyValue(UI.CopyLoaderBtn, 'loadstring(game:HttpGet("' .. ActiveModule.Url .. '"))()', "Copy Loader") end)
-UI.CopyUrlBtn.MouseButton1Click:Connect(function() CopyValue(UI.CopyUrlBtn, ActiveModule.Url, "Copy URL") end)
+UI.LoadBtn.MouseButton1Click:Connect(function() OpenObsidianFeaturesFor(ActiveCard) end)
+UI.CopyLoaderBtn.MouseButton1Click:Connect(function() CopyValue(UI.CopyLoaderBtn, 'loadstring(game:HttpGet("' .. RepoRawBase .. '"))()', "Copy Loader") end)
+UI.CopyUrlBtn.MouseButton1Click:Connect(function() CopyValue(UI.CopyUrlBtn, "https://github.com/Frenetic6/Universal", "Copy Repo") end)
 
-for _, mod in ipairs(Modules) do
+for _, card in ipairs(LoaderCards) do
 	local Card = Instance.new("Frame")
-	Card.Size = UDim2.new(0, 96, 1, 0)
+	Card.Size = UDim2.new(0, 92, 1, -6)
 	Card.BackgroundColor3 = ColorPanel
 	Card.Parent = UI.CardsContainer
 	Instance.new("UICorner", Card).CornerRadius = UDim.new(0, 10)
 	local cStroke = Instance.new("UIStroke", Card)
-	cStroke.Color = (mod.Id == ActiveModule.Id) and ColorAccent or ColorStroke
-	cStroke.Thickness = (mod.Id == ActiveModule.Id) and 1.5 or 1
-	cardStrokes[mod] = cStroke
+	cStroke.Color = (card.Id == ActiveCard.Id) and ColorAccent or ColorStroke
+	cStroke.Thickness = (card.Id == ActiveCard.Id) and 1.6 or 1
+	cardStrokes[card] = cStroke
 
-	if mod.Unlocked then
-		local Thumb = Instance.new("ImageLabel")
-		Thumb.Size = UDim2.new(1, -12, 0, 72)
-		Thumb.Position = UDim2.new(0, 6, 0, 6)
-		Thumb.BackgroundColor3 = ColorCard
-		Thumb.ScaleType = Enum.ScaleType.Crop
-		Thumb.Image = mod.Image
-		Thumb.Parent = Card
-		Instance.new("UICorner", Thumb).CornerRadius = UDim.new(0, 7)
+	local Thumb = Instance.new("ImageLabel")
+	Thumb.Size = UDim2.new(1, -10, 0, 68)
+	Thumb.Position = UDim2.new(0, 5, 0, 5)
+	Thumb.BackgroundColor3 = ColorCard
+	Thumb.ScaleType = Enum.ScaleType.Crop
+	Thumb.Image = card.Image
+	Thumb.Parent = Card
+	Instance.new("UICorner", Thumb).CornerRadius = UDim.new(0, 7)
 
-		local cTitle = Instance.new("TextLabel")
-		cTitle.Size = UDim2.new(1, -12, 0, 16)
-		cTitle.Position = UDim2.new(0, 6, 0, 82)
-		cTitle.BackgroundTransparency = 1
-		cTitle.Text = mod.Title
-		cTitle.TextColor3 = ColorText
-		cTitle.Font = Enum.Font.GothamBold
-		cTitle.TextSize = 10
-		cTitle.TextXAlignment = Enum.TextXAlignment.Left
-		cTitle.Parent = Card
+	local cTitle = Instance.new("TextLabel")
+	cTitle.Size = UDim2.new(1, -10, 0, 16)
+	cTitle.Position = UDim2.new(0, 5, 0, 77)
+	cTitle.BackgroundTransparency = 1
+	cTitle.Text = card.Title
+	cTitle.TextColor3 = ColorText
+	cTitle.Font = Enum.Font.GothamBold
+	cTitle.TextSize = 10
+	cTitle.TextXAlignment = Enum.TextXAlignment.Left
+	cTitle.Parent = Card
 
-		local cBtn = Instance.new("TextButton")
-		cBtn.Size = UDim2.new(1, -12, 0, 24)
-		cBtn.Position = UDim2.new(0, 6, 1, -30)
-		cBtn.BackgroundColor3 = ColorAccent
-		cBtn.Text = "Load Script"
-		cBtn.TextColor3 = Color3.fromRGB(8, 12, 10)
-		cBtn.Font = Enum.Font.GothamBold
-		cBtn.TextSize = 10
-		cBtn.Parent = Card
-		Instance.new("UICorner", cBtn).CornerRadius = UDim.new(0, 6)
-		cBtn.MouseButton1Click:Connect(function()
-			SelectModuleCard(mod)
-			OpenObsidianFeaturesFor(mod)
-		end)
-	else
-		local LockBox = Instance.new("Frame")
-		LockBox.Size = UDim2.new(1, -12, 0, 72)
-		LockBox.Position = UDim2.new(0, 6, 0, 6)
-		LockBox.BackgroundColor3 = ColorCard
-		LockBox.Parent = Card
-		Instance.new("UICorner", LockBox).CornerRadius = UDim.new(0, 7)
-		local LockIcon = Instance.new("TextLabel")
-		LockIcon.Size = UDim2.new(1, 0, 1, 0)
-		LockIcon.BackgroundTransparency = 1
-		LockIcon.Text = "🔒"
-		LockIcon.TextColor3 = ColorMuted
-		LockIcon.TextSize = 20
-		LockIcon.Parent = LockBox
-	end
+	local cSub = Instance.new("TextLabel")
+	cSub.Size = UDim2.new(1, -10, 0, 14)
+	cSub.Position = UDim2.new(0, 5, 0, 93)
+	cSub.BackgroundTransparency = 1
+	cSub.Text = card.Badge
+	cSub.TextColor3 = ColorMuted
+	cSub.Font = Enum.Font.GothamSemibold
+	cSub.TextSize = 8
+	cSub.TextXAlignment = Enum.TextXAlignment.Left
+	cSub.Parent = Card
+
+	local cBtn = Instance.new("TextButton")
+	cBtn.Size = UDim2.new(1, -10, 0, 24)
+	cBtn.Position = UDim2.new(0, 5, 1, -29)
+	cBtn.BackgroundColor3 = ColorAccent
+	cBtn.Text = "Load"
+	cBtn.TextColor3 = Color3.fromRGB(8, 12, 10)
+	cBtn.Font = Enum.Font.GothamBold
+	cBtn.TextSize = 10
+	cBtn.Parent = Card
+	Instance.new("UICorner", cBtn).CornerRadius = UDim.new(0, 6)
+	cBtn.MouseButton1Click:Connect(function()
+		SelectModuleCard(card)
+		OpenObsidianFeaturesFor(card)
+	end)
 end
 
 SelectTab(1)
@@ -2454,4 +2738,4 @@ ApplyFpsCap()
 if SafetyConfig.FpsBoost then ApplyFpsBoost(true) end
 UI.AimHoldBtn.Visible = AimConfig.Enabled or AimConfig.EditAimBtn
 SyncAimButtonVisuals()
-SelectModuleCard(ActiveModule)
+SelectModuleCard(ActiveCard)
