@@ -2402,7 +2402,7 @@ local Tabs = {
 		end
 	},
 	{
-		Name = "Game Hub",
+		Name = "Game",
 		Build = function()
 			AddSectionBanner("ACTIVE GAME PROFILE (SEPARATE AIMBOTS)")
 			AddCycleAction("Switch Profile", GameOrder, State.ActiveGameId, function(chosenId)
