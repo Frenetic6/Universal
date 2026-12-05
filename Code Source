@@ -1,958 +1,364 @@
+-- Frenetic Universal v15 (16-Part Mobile Build) - Part 1
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local TeleportService = game:GetService("TeleportService")
-local Lighting = game:GetService("Lighting")
-local Stats = game:GetService("Stats")
+local Workspace = game:GetService("Workspace")
 local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 
-local VirtualInputManager
-pcall(function()
-	VirtualInputManager = game:GetService("VirtualInputManager")
-end)
-
 local LocalPlayer = Players.LocalPlayer
-local ParentTarget = (gethui and gethui()) or CoreGui or LocalPlayer:WaitForChild("PlayerGui")
+local Mouse = LocalPlayer:GetMouse()
+local Camera = Workspace.CurrentCamera
 
-for _, oldName in ipairs({"KeyScreen", "LoaderScreen", "FeatureScreen"}) do
-	local old = ParentTarget:FindFirstChild(oldName)
-	if old then old:Destroy() end
+if getgenv and getgenv().FreneticV15_Cleanup then
+	pcall(getgenv().FreneticV15_Cleanup)
 end
 
-local function RandomId(len)
-	local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-	local n = len or 12
-	local buf = table.create(n)
-	for i = 1, n do
-		local idx = math.random(1, #chars)
-		buf[i] = chars:sub(idx, idx)
-	end
-	return table.concat(buf)
-end
-
-local function MakeDraggable(dragHandle, targetFrame, canDragFn, onDragEnd)
-	local dragging, dragInput, dragStart, startPos
-	dragHandle.InputBegan:Connect(function(input)
-		if canDragFn and not canDragFn() then return end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			dragStart = input.Position
-			startPos = targetFrame.Position
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-					if onDragEnd then onDragEnd(targetFrame.Position) end
-				end
-			end)
-		end
-	end)
-	dragHandle.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
-		end
-	end)
-	UserInputService.InputChanged:Connect(function(input)
-		if input == dragInput and dragging then
-			if canDragFn and not canDragFn() then
-				dragging = false
-				return
-			end
-			local delta = input.Position - dragStart
-			targetFrame.Position = UDim2.new(
-				startPos.X.Scale, startPos.X.Offset + delta.X,
-				startPos.Y.Scale, startPos.Y.Offset + delta.Y
-			)
-		end
-	end)
-end
-
-local function BuildCustomEmblem(parent, sizePx, accentColor, isCircle)
-	local holder = Instance.new("Frame")
-	holder.Size = UDim2.new(0, sizePx, 0, sizePx)
-	holder.BackgroundColor3 = Color3.fromRGB(18, 22, 30)
-	holder.BorderSizePixel = 0
-	holder.Parent = parent
-	Instance.new("UICorner", holder).CornerRadius = isCircle and UDim.new(1, 0) or UDim.new(0, 6)
-
-	local stroke = Instance.new("UIStroke", holder)
-	stroke.Color = accentColor
-	stroke.Thickness = 1.4
-
-	local ring = Instance.new("Frame")
-	ring.Size = UDim2.new(0.62, 0, 0.62, 0)
-	ring.Position = UDim2.new(0.19, 0, 0.19, 0)
-	ring.BackgroundTransparency = 1
-	ring.Parent = holder
-	Instance.new("UICorner", ring).CornerRadius = UDim.new(1, 0)
-	local ringStroke = Instance.new("UIStroke", ring)
-	ringStroke.Color = accentColor
-	ringStroke.Thickness = 1.2
-
-	local core = Instance.new("Frame")
-	core.Size = UDim2.new(0.24, 0, 0.24, 0)
-	core.Position = UDim2.new(0.38, 0, 0.38, 0)
-	core.Rotation = 45
-	core.BackgroundColor3 = accentColor
-	core.BorderSizePixel = 0
-	core.Parent = holder
-
-	return holder, stroke, ringStroke, core
-end
-local VALID_KEY = "1234"
-local SAVE_FILE = "sd_universal_v12.json"
-
-local Themes = {
-	{
-		Name = "Obsidian Violet",
-		Bg = Color3.fromRGB(10, 11, 15),
-		Sidebar = Color3.fromRGB(15, 17, 23),
-		Card = Color3.fromRGB(22, 25, 34),
-		Border = Color3.fromRGB(36, 41, 55),
-		Accent = Color3.fromRGB(139, 92, 246)
-	},
-	{
-		Name = "Emerald Stealth",
-		Bg = Color3.fromRGB(10, 14, 13),
-		Sidebar = Color3.fromRGB(15, 21, 19),
-		Card = Color3.fromRGB(21, 30, 27),
-		Border = Color3.fromRGB(34, 48, 43),
-		Accent = Color3.fromRGB(16, 185, 129)
-	},
-	{
-		Name = "Crimson Night",
-		Bg = Color3.fromRGB(14, 10, 12),
-		Sidebar = Color3.fromRGB(21, 15, 18),
-		Card = Color3.fromRGB(30, 21, 25),
-		Border = Color3.fromRGB(50, 34, 40),
-		Accent = Color3.fromRGB(244, 63, 94)
-	},
-	{
-		Name = "Oceanic Cyan",
-		Bg = Color3.fromRGB(10, 13, 17),
-		Sidebar = Color3.fromRGB(14, 19, 25),
-		Card = Color3.fromRGB(20, 28, 37),
-		Border = Color3.fromRGB(33, 46, 60),
-		Accent = Color3.fromRGB(14, 165, 233)
-	},
-	{
-		Name = "Amber Gold",
-		Bg = Color3.fromRGB(14, 12, 10),
-		Sidebar = Color3.fromRGB(21, 18, 14),
-		Card = Color3.fromRGB(30, 26, 20),
-		Border = Color3.fromRGB(48, 41, 32),
-		Accent = Color3.fromRGB(245, 158, 11)
-	}
-}
-
-local AimPartCycle = {"NearestPart", "UpperTorso", "Head", "HumanoidRootPart", "LowerTorso"}
-local SmoothModeCycle = {"EaseOut", "Exponential", "Linear", "Instant"}
-local PriorityCycle = {"Crosshair", "Smart", "Distance", "LowestHP"}
-local LockBehaviorCycle = {"HoldFocus", "SnapClosest", "StrictFov"}
-local TriggerModeCycle = {"WithAim", "Always"}
-local TriggerFireCycle = {"Tap", "Burst", "Hold"}
-local GameOrder = {"SanDiegoRP", "UrbanReload", "RoCam", "Universal"}
-
--- Separate aimbot & combat profiles per game so each game feels tailored
-local GameProfiles = {
-	SanDiegoRP = {
-		Label = "San Diego RP",
-		Badge = "RP MODE",
-		Image = "rbxassetid://15048569364",
-		PlaceId = 136020512003847,
-		AimPart = "UpperTorso",
-		PriorityMode = "Crosshair",
-		LockBehavior = "HoldFocus",
-		SmoothingMode = "EaseOut",
-		Smoothness = 0.46,
-		DeadzonePx = 3.0,
-		FovRadius = 115,
-		MaxLockStuds = 650,
-		SwitchDelayMs = 200,
-		PredictionEnabled = true,
-		PingCompensation = true,
-		PredictionLead = 0.11,
-		DropCompensation = 0.0,
-		VehicleAim = true,
-		StickyTarget = false,
-		TeamCheck = false,
-		WallCheck = true,
-		TriggerMode = "WithAim",
-		TriggerFireMode = "Tap",
-		TriggerDelayMs = 85,
-		TriggerCooldownMs = 130,
-		TriggerMagnetPx = 2
-	},
-	UrbanReload = {
-		Label = "Urban Reload",
-		Badge = "URBAN PVP",
-		Image = "rbxassetid://15048569364",
-		PlaceId = 84448037861644,
-		AimPart = "NearestPart",
-		PriorityMode = "Smart",
-		LockBehavior = "SnapClosest",
-		SmoothingMode = "Exponential",
-		Smoothness = 0.78,
-		DeadzonePx = 1.5,
-		FovRadius = 195,
-		MaxLockStuds = 500,
-		SwitchDelayMs = 65,
-		PredictionEnabled = true,
-		PingCompensation = true,
-		PredictionLead = 0.14,
-		DropCompensation = 0.04,
-		VehicleAim = true,
-		StickyTarget = true,
-		TeamCheck = true,
-		WallCheck = false,
-		TriggerMode = "WithAim",
-		TriggerFireMode = "Hold",
-		TriggerDelayMs = 20,
-		TriggerCooldownMs = 75,
-		TriggerMagnetPx = 10
-	},
-	RoCam = {
-		Label = "Ro-Cam",
-		Badge = "BODYCAM FPS",
-		Image = "rbxassetid://15048569364",
-		PlaceId = 72746154142907,
-		AimPart = "Head",
-		PriorityMode = "Crosshair",
-		LockBehavior = "HoldFocus",
-		SmoothingMode = "EaseOut",
-		Smoothness = 0.54,
-		DeadzonePx = 2.0,
-		FovRadius = 110,
-		MaxLockStuds = 450,
-		SwitchDelayMs = 140,
-		PredictionEnabled = true,
-		PingCompensation = true,
-		PredictionLead = 0.09,
-		DropCompensation = 0.02,
-		VehicleAim = false,
-		StickyTarget = true,
-		TeamCheck = true,
-		WallCheck = true,
-		TriggerMode = "WithAim",
-		TriggerFireMode = "Tap",
-		TriggerDelayMs = 45,
-		TriggerCooldownMs = 105,
-		TriggerMagnetPx = 4
-	},
-	Universal = {
-		Label = "Universal",
-		Badge = "ALL GAMES",
-		Image = "rbxassetid://15048569364",
-		PlaceId = 0,
-		AimPart = "UpperTorso",
-		PriorityMode = "Smart",
-		LockBehavior = "HoldFocus",
-		SmoothingMode = "EaseOut",
-		Smoothness = 0.65,
-		DeadzonePx = 2.0,
-		FovRadius = 150,
-		MaxLockStuds = 800,
-		SwitchDelayMs = 110,
-		PredictionEnabled = true,
-		PingCompensation = true,
-		PredictionLead = 0.12,
-		DropCompensation = 0.0,
-		VehicleAim = true,
-		StickyTarget = true,
-		TeamCheck = false,
-		WallCheck = false,
-		TriggerMode = "WithAim",
-		TriggerFireMode = "Tap",
-		TriggerDelayMs = 35,
-		TriggerCooldownMs = 95,
-		TriggerMagnetPx = 8
-	}
-}
-local AimConfig = {
-	Enabled = false,
-	HoldingAim = false,
-	ToggleActive = false,
-	ButtonMode = "Hold",
-	EditAimBtn = false,
-	AimBtnSize = 66,
-	AimBtnPos = {0.82, -33, 0.55, -33},
-	AimPart = "UpperTorso",
-	PriorityMode = "Crosshair",
-	LockBehavior = "HoldFocus",
-	SmoothingMode = "EaseOut",
-	Smoothness = 0.46,
-	DeadzonePx = 3.0,
-	FovRadius = 115,
-	MaxLockStuds = 650,
-	SwitchDelayMs = 200,
-	PredictionEnabled = true,
-	PingCompensation = true,
-	PredictionLead = 0.11,
-	DropCompensation = 0.0,
-	ShowFovCircle = true,
-	ShowSnapline = true,
-	ShowPredDot = true,
-	ShowTargetHud = true,
-	VehicleAim = true,
-	StickyTarget = false,
-	AliveCheck = true,
-	TeamCheck = false,
-	WallCheck = true
-}
-
-local TriggerConfig = {
-	Enabled = false,
-	Mode = "WithAim",
-	FireMode = "Tap",
-	DelayMs = 85,
-	CooldownMs = 130,
-	MagnetPx = 2,
-	MaxStuds = 450,
-	HeadOnly = false,
-	TeamCheck = false,
-	WallCheck = true,
-	MobileTouchFire = true
-}
-
-local EspConfig = {
-	Boxes = false,
-	Names = false,
-	Distance = false,
-	Health = false,
-	Skeleton = false,
-	Tracers = false,
-	HeadDot = false,
-	MaxStuds = 500,
-	WantedOnly = false,
-	WantedHighlight = true,
-	TeamCheck = false
-}
-
-local GameFeatureConfig = {
-	RpAutoWantedAlert = true,
-	ReloadFastSwapPart = true,
-	ReloadWideFovAssist = false,
-	RoCamSteadyCam = true,
-	RoCamNightSpot = false
-}
-
-local SafetyConfig = {
-	AntiAfk = true,
-	AutoCleanOnTeleport = true,
-	DisableVisualsOnHide = true,
-	FpsBoost = false,
-	FpsUnlocker = false,
-	FpsCapValue = 144,
-	ShowStatsHud = true,
-	CompactUi = false,
-	AutoSave = true
-}
-
-local State = {
-	ThemeIndex = 2,
-	CurrentTheme = Themes[2],
-	ActiveGameId = "SanDiegoRP",
+local V15 = {
+	Connections = {},
+	Drawings = {},
+	Guis = {},
+	Blacklist = {},
+	TargetHistory = {},
+	CachedVisible = {},
+	LastWallTick = 0,
+	LastTriggerTime = 0,
+	TriggerEnterMs = nil,
+	AimHolding = false,
+	AimToggled = false,
+	MenuOpen = false,
+	DraggingControl = false,
 	LockedPlayer = nil,
 	LockedPart = nil,
-	LockedPredictedPos = nil,
-	LastTargetSwitchTime = 0,
-	WasAiming = false,
-	ActiveAimInput = nil,
-	TriggerHoverSince = 0,
-	TriggerLastShot = 0,
-	TriggerHoldingClick = false,
-	TriggerTouchActive = false,
-	CurrentFps = 60,
-	CurrentPingMs = 45,
-	ActiveTabIndex = 1
+	LastAimPos = nil,
+	LastCamLook = nil,
+	LastLockSwitch = 0,
+	FpsSmoothed = 60,
+	RenderStepName = "FreneticV15_Step",
+	HooksInstalled = false,
+	OrigNamecall = nil,
+	OrigIndex = nil
 }
-local function ApplyGameProfile(gameId, saveAfter)
-	local prof = GameProfiles[gameId]
-	if not prof then return end
-	State.ActiveGameId = gameId
-	AimConfig.AimPart = prof.AimPart
-	AimConfig.PriorityMode = prof.PriorityMode
-	AimConfig.LockBehavior = prof.LockBehavior
-	AimConfig.SmoothingMode = prof.SmoothingMode
-	AimConfig.Smoothness = prof.Smoothness
-	AimConfig.DeadzonePx = prof.DeadzonePx
-	AimConfig.FovRadius = prof.FovRadius
-	AimConfig.MaxLockStuds = prof.MaxLockStuds
-	AimConfig.SwitchDelayMs = prof.SwitchDelayMs
-	AimConfig.PredictionEnabled = prof.PredictionEnabled
-	AimConfig.PingCompensation = prof.PingCompensation
-	AimConfig.PredictionLead = prof.PredictionLead
-	AimConfig.DropCompensation = prof.DropCompensation
-	AimConfig.VehicleAim = prof.VehicleAim
-	AimConfig.StickyTarget = prof.StickyTarget
-	AimConfig.TeamCheck = prof.TeamCheck
-	AimConfig.WallCheck = prof.WallCheck
+-- Part 2: Master Config
+local Config = {
+	ActiveProfile = "Universal",
+	AutoDetectGame = true,
+	SafeMode = true,
+	AliveCheck = true,
+	IgnoreForceField = true,
+	IgnoreRagdoll = true,
+	TeamCheck = true,
+	WallCheck = true,
+	MaxDistance = 900,
 
-	TriggerConfig.Mode = prof.TriggerMode
-	TriggerConfig.FireMode = prof.TriggerFireMode
-	TriggerConfig.DelayMs = prof.TriggerDelayMs
-	TriggerConfig.CooldownMs = prof.TriggerCooldownMs
-	TriggerConfig.MagnetPx = prof.TriggerMagnetPx
-	TriggerConfig.TeamCheck = prof.TeamCheck
-	TriggerConfig.WallCheck = prof.WallCheck
+	AimEnabled = true,
+	AimMode = "Hold",
+	AimPart = "Smart",
+	Priority = "Smart",
+	Preset = "Balanced",
+	Smoothness = 0.24,
+	MaxTurnDegPerSec = 190,
+	FovRadius = 155,
+	ScaleFovByScreen = true,
+	StickyAim = true,
+	Stickiness = 0.25,
+	SwitchDelayMs = 110,
+	Prediction = true,
+	PredictionLead = 0.13,
+	AntiRecoil = 0.35,
+	MicroJitter = 0.06,
 
-	State.LockedPlayer = nil
-	State.LockedPart = nil
-	State.LockedPredictedPos = nil
+	SilentEnabled = false,
+	SilentPart = "Smart",
+	SilentFovRadius = 135,
+	SilentMaxAngleDeg = 14,
+	SilentHitChance = 92,
+	SilentPrediction = true,
+	SilentWallCheck = true,
+	SilentTeamCheck = true,
+	SilentHookMouse = true,
 
-	if saveAfter and SaveConfigNow then
-		SaveConfigNow()
-	end
-end
+	TriggerEnabled = false,
+	TriggerMode = "Auto",
+	TriggerFireStyle = "Tap",
+	TriggerDelayMs = 60,
+	TriggerCooldownMs = 135,
+	TriggerBasePx = 18,
+	TriggerMaxDist = 600,
+	TriggerRequireTool = true,
+	TriggerMobileTap = true,
+	BlockWhileMenuOpen = true,
 
-local HasFileIO = (typeof(writefile) == "function" and typeof(readfile) == "function" and typeof(isfile) == "function")
+	EspEnabled = true,
+	EspCornerBoxes = true,
+	EspHealthBar = true,
+	EspNames = true,
+	EspDistance = true,
+	EspTracers = false,
+	EspMaxDistance = 950,
+	EspTeamCheck = true,
+	EspWallTimer = 0.08,
+	ShowStatusPill = true,
 
-SaveConfigNow = function()
-	if not SafetyConfig.AutoSave or not HasFileIO then return end
-	local payload = {
-		ThemeIndex = State.ThemeIndex,
-		ActiveGameId = State.ActiveGameId,
-		Aim = AimConfig,
-		Trigger = TriggerConfig,
-		Esp = EspConfig,
-		GameFeatures = GameFeatureConfig,
-		Safety = SafetyConfig
+	AimBtnVisible = true,
+	FireBtnVisible = false,
+	AimBtnPos = {0.82, 0.56},
+	FireBtnPos = {0.82, 0.74},
+	CompactUi = true,
+	AccentIndex = 1
+}
+-- Part 3: Accents, Per-Game Profiles & Presets
+local Accents = {
+	{ Name = "Emerald", Color = Color3.fromRGB(45, 225, 130) },
+	{ Name = "Sky", Color = Color3.fromRGB(65, 175, 255) },
+	{ Name = "Amber", Color = Color3.fromRGB(250, 185, 65) },
+	{ Name = "Rose", Color = Color3.fromRGB(245, 85, 110) }
+}
+
+local GameDefaults = {
+	Universal = {
+		AimPart = "Smart", Priority = "Smart", Smoothness = 0.24, MaxTurnDegPerSec = 190,
+		FovRadius = 155, SilentEnabled = false, SilentPart = "Smart", SilentFovRadius = 135,
+		SilentMaxAngleDeg = 14, SilentHitChance = 92, TriggerDelayMs = 60, EspMaxDistance = 950, TeamCheck = true
+	},
+	RoCam = {
+		AimPart = "UpperTorso", Priority = "FOV", Smoothness = 0.16, MaxTurnDegPerSec = 135,
+		FovRadius = 125, SilentEnabled = true, SilentPart = "UpperTorso", SilentFovRadius = 115,
+		SilentMaxAngleDeg = 10, SilentHitChance = 88, TriggerDelayMs = 75, EspMaxDistance = 650, TeamCheck = true
+	},
+	UrbanReload = {
+		AimPart = "Head", Priority = "Smart", Smoothness = 0.32, MaxTurnDegPerSec = 250,
+		FovRadius = 175, SilentEnabled = true, SilentPart = "Head", SilentFovRadius = 145,
+		SilentMaxAngleDeg = 15, SilentHitChance = 94, TriggerDelayMs = 45, EspMaxDistance = 800, TeamCheck = true
+	},
+	SanDiegoRP = {
+		AimPart = "UpperTorso", Priority = "FOV", Smoothness = 0.18, MaxTurnDegPerSec = 150,
+		FovRadius = 135, SilentEnabled = false, SilentPart = "UpperTorso", SilentFovRadius = 120,
+		SilentMaxAngleDeg = 11, SilentHitChance = 85, TriggerDelayMs = 70, EspMaxDistance = 1050, TeamCheck = false
 	}
-	pcall(function()
-		writefile(SAVE_FILE, HttpService:JSONEncode(payload))
-	end)
-end
-
-local function LoadSavedConfig()
-	if not HasFileIO then return end
-	local ok, raw = pcall(function()
-		return isfile(SAVE_FILE) and readfile(SAVE_FILE) or nil
-	end)
-	if not ok or not raw or raw == "" then return end
-	local decOk, data = pcall(function()
-		return HttpService:JSONDecode(raw)
-	end)
-	if not decOk or type(data) ~= "table" then return end
-
-	if type(data.ThemeIndex) == "number" and Themes[data.ThemeIndex] then
-		State.ThemeIndex = data.ThemeIndex
-		State.CurrentTheme = Themes[State.ThemeIndex]
-	end
-	if type(data.ActiveGameId) == "string" and GameProfiles[data.ActiveGameId] then
-		State.ActiveGameId = data.ActiveGameId
-	end
-	if type(data.Aim) == "table" then
-		for k, v in pairs(data.Aim) do
-			if AimConfig[k] ~= nil then AimConfig[k] = v end
-		end
-	end
-	if type(data.Trigger) == "table" then
-		for k, v in pairs(data.Trigger) do
-			if TriggerConfig[k] ~= nil then TriggerConfig[k] = v end
-		end
-	end
-	if type(data.Esp) == "table" then
-		for k, v in pairs(data.Esp) do
-			if EspConfig[k] ~= nil then EspConfig[k] = v end
-		end
-	end
-	if type(data.GameFeatures) == "table" then
-		for k, v in pairs(data.GameFeatures) do
-			if GameFeatureConfig[k] ~= nil then GameFeatureConfig[k] = v end
-		end
-	end
-	if type(data.Safety) == "table" then
-		for k, v in pairs(data.Safety) do
-			if SafetyConfig[k] ~= nil then SafetyConfig[k] = v end
-		end
-	end
-end
-
-LoadSavedConfig()
-
-local HasSetFpsCap = (typeof(setfpscap) == "function")
-local function ApplyFpsCap()
-	if not HasSetFpsCap then return end
-	if SafetyConfig.FpsUnlocker then
-		pcall(function() setfpscap(SafetyConfig.FpsCapValue) end)
-	else
-		pcall(function() setfpscap(60) end)
-	end
-end
-
-local BackupCache = { Effects = {}, Descendants = {}, Lighting = nil, Terrain = nil }
-
-local function ApplyFpsBoost(enabled)
-	SafetyConfig.FpsBoost = enabled
-	if enabled then
-		if not BackupCache.Lighting then
-			BackupCache.Lighting = {
-				GlobalShadows = Lighting.GlobalShadows,
-				Brightness = Lighting.Brightness,
-				EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
-				EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
-				Technology = pcall(function() return Lighting.Technology end) and Lighting.Technology or nil
-			}
-		end
-		Lighting.GlobalShadows = false
-		Lighting.EnvironmentDiffuseScale = 0
-		Lighting.EnvironmentSpecularScale = 0
-		pcall(function() Lighting.Technology = Enum.Technology.Compatibility end)
-		for _, obj in ipairs(Lighting:GetChildren()) do
-			if obj:IsA("PostEffect") or obj:IsA("Atmosphere") or obj:IsA("Sky") or obj:IsA("Clouds") then
-				table.insert(BackupCache.Effects, {obj = obj, parent = obj.Parent, enabled = (obj:IsA("PostEffect") and obj.Enabled or nil)})
-				if obj:IsA("PostEffect") then obj.Enabled = false else obj.Parent = nil end
-			end
-		end
-		for _, inst in ipairs(workspace:GetDescendants()) do
-			if inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam") or inst:IsA("Fire") or inst:IsA("Smoke") or inst:IsA("Sparkles") then
-				if inst.Enabled then
-					table.insert(BackupCache.Descendants, {inst = inst, prop = "Enabled", val = true})
-					inst.Enabled = false
-				end
-			elseif inst:IsA("Decal") or inst:IsA("Texture") then
-				if inst.Transparency < 1 then
-					table.insert(BackupCache.Descendants, {inst = inst, prop = "Transparency", val = inst.Transparency})
-					inst.Transparency = 1
-				end
-			elseif inst:IsA("BasePart") and not inst:IsDescendantOf(LocalPlayer.Character or workspace) then
-				if inst.Material ~= Enum.Material.SmoothPlastic then
-					table.insert(BackupCache.Descendants, {inst = inst, prop = "Material", val = inst.Material})
-					inst.Material = Enum.Material.SmoothPlastic
-				end
-				if inst:IsA("MeshPart") and inst.TextureID ~= "" then
-					table.insert(BackupCache.Descendants, {inst = inst, prop = "TextureID", val = inst.TextureID})
-					inst.TextureID = ""
-				end
-			end
-		end
-		local terrain = workspace:FindFirstChildOfClass("Terrain")
-		if terrain then
-			if not BackupCache.Terrain then
-				BackupCache.Terrain = {
-					WaterWaveSize = terrain.WaterWaveSize,
-					WaterWaveSpeed = terrain.WaterWaveSpeed,
-					WaterReflectance = terrain.WaterReflectance,
-					WaterTransparency = terrain.WaterTransparency,
-					Decoration = terrain.Decoration
-				}
-			end
-			terrain.WaterWaveSize = 0
-			terrain.WaterWaveSpeed = 0
-			terrain.WaterReflectance = 0
-			terrain.WaterTransparency = 1
-			pcall(function() terrain.Decoration = false end)
-		end
-		pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
-	else
-		if BackupCache.Lighting then
-			Lighting.GlobalShadows = BackupCache.Lighting.GlobalShadows
-			Lighting.Brightness = BackupCache.Lighting.Brightness
-			Lighting.EnvironmentDiffuseScale = BackupCache.Lighting.EnvironmentDiffuseScale
-			Lighting.EnvironmentSpecularScale = BackupCache.Lighting.EnvironmentSpecularScale
-			if BackupCache.Lighting.Technology then
-				pcall(function() Lighting.Technology = BackupCache.Lighting.Technology end)
-			end
-		end
-		for _, item in ipairs(BackupCache.Effects) do
-			if item.obj and item.obj.Parent ~= item.parent then item.obj.Parent = item.parent end
-			if item.enabled ~= nil and item.obj then item.obj.Enabled = item.enabled end
-		end
-		table.clear(BackupCache.Effects)
-		for _, item in ipairs(BackupCache.Descendants) do
-			if item.inst and item.inst.Parent then pcall(function() item.inst[item.prop] = item.val end) end
-		end
-		table.clear(BackupCache.Descendants)
-		local terrain = workspace:FindFirstChildOfClass("Terrain")
-		if terrain and BackupCache.Terrain then
-			terrain.WaterWaveSize = BackupCache.Terrain.WaterWaveSize
-			terrain.WaterWaveSpeed = BackupCache.Terrain.WaterWaveSpeed
-			terrain.WaterReflectance = BackupCache.Terrain.WaterReflectance
-			terrain.WaterTransparency = BackupCache.Terrain.WaterTransparency
-			pcall(function() terrain.Decoration = BackupCache.Terrain.Decoration end)
-		end
-	end
-end
-local afkConn
-local function SetAntiAfk(enabled)
-	SafetyConfig.AntiAfk = enabled
-	if afkConn then afkConn:Disconnect() afkConn = nil end
-	if enabled then
-		afkConn = LocalPlayer.Idled:Connect(function()
-			local VirtualUser = game:GetService("VirtualUser")
-			VirtualUser:CaptureController()
-			VirtualUser:ClickButton2(Vector2.new())
-		end)
-	end
-end
-SetAntiAfk(SafetyConfig.AntiAfk)
-
-local Cache = {
-	LocalChar = nil,
-	LocalHum = nil,
-	LocalRoot = nil,
-	Players = {}
 }
 
-local function RefreshLocalCharacter(char)
-	Cache.LocalChar = char
-	Cache.LocalHum = char and char:FindFirstChildOfClass("Humanoid")
-	Cache.LocalRoot = char and char:FindFirstChild("HumanoidRootPart")
-end
-
-if LocalPlayer.Character then RefreshLocalCharacter(LocalPlayer.Character) end
-LocalPlayer.CharacterAdded:Connect(function(char)
-	RefreshLocalCharacter(char)
-	char.ChildAdded:Connect(function(child)
-		if child:IsA("Humanoid") then Cache.LocalHum = child end
-		if child.Name == "HumanoidRootPart" then Cache.LocalRoot = child end
-	end)
-end)
-
-local TrackedBodyNames = {
-	"Head", "UpperTorso", "LowerTorso", "Torso", "HumanoidRootPart",
-	"LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg"
-}
-
-local function BindPlayerCharacter(plr, char)
-	local entry = Cache.Players[plr]
-	if not entry then
-		entry = { Parts = {}, Wanted = false, SmoothVel = Vector3.zero, LastPos = nil, LastTime = os.clock() }
-		Cache.Players[plr] = entry
-	end
-	entry.Char = char
-	entry.Hum = char and char:FindFirstChildOfClass("Humanoid")
-	entry.Parts = {}
-	entry.LastPos = nil
-	entry.SmoothVel = Vector3.zero
-	if not char then return end
-
-	for _, name in ipairs(TrackedBodyNames) do
-		local p = char:FindFirstChild(name)
-		if p and p:IsA("BasePart") then
-			entry.Parts[name] = p
+local function ApplyProfile(name)
+	local p = GameDefaults[name]
+	if not p then return end
+	Config.ActiveProfile = name
+	for k, v in pairs(p) do
+		if Config[k] ~= nil then
+			Config[k] = v
 		end
-	end
-
-	char.ChildAdded:Connect(function(child)
-		if child:IsA("Humanoid") then
-			entry.Hum = child
-		elseif child:IsA("BasePart") then
-			entry.Parts[child.Name] = child
-		end
-	end)
-end
-
-for _, plr in ipairs(Players:GetPlayers()) do
-	if plr ~= LocalPlayer then
-		BindPlayerCharacter(plr, plr.Character)
-		plr.CharacterAdded:Connect(function(c) BindPlayerCharacter(plr, c) end)
-		plr.CharacterRemoving:Connect(function() BindPlayerCharacter(plr, nil) end)
 	end
 end
 
-Players.PlayerAdded:Connect(function(plr)
-	if plr ~= LocalPlayer then
-		BindPlayerCharacter(plr, plr.Character)
-		plr.CharacterAdded:Connect(function(c) BindPlayerCharacter(plr, c) end)
-		plr.CharacterRemoving:Connect(function() BindPlayerCharacter(plr, nil) end)
+local function ApplyPreset(presetName)
+	Config.Preset = presetName
+	if presetName == "Legit" then
+		Config.Smoothness = 0.15
+		Config.MaxTurnDegPerSec = 125
+		Config.FovRadius = 115
+		Config.MicroJitter = 0.09
+		Config.SilentMaxAngleDeg = 9
+		Config.SilentHitChance = 82
+		Config.TriggerDelayMs = 95
+	elseif presetName == "Balanced" then
+		Config.Smoothness = 0.24
+		Config.MaxTurnDegPerSec = 190
+		Config.FovRadius = 155
+		Config.MicroJitter = 0.05
+		Config.SilentMaxAngleDeg = 14
+		Config.SilentHitChance = 92
+		Config.TriggerDelayMs = 60
+	elseif presetName == "Aggressive" then
+		Config.Smoothness = 0.44
+		Config.MaxTurnDegPerSec = 340
+		Config.FovRadius = 215
+		Config.MicroJitter = 0.01
+		Config.SilentMaxAngleDeg = 20
+		Config.SilentHitChance = 98
+		Config.TriggerDelayMs = 30
 	end
-end)
-local function IsPlayerWanted(plr)
-	if not plr then return false end
-	for _, attrName in ipairs({"Wanted", "IsWanted", "WantedLevel", "Bounty"}) do
-		local a = plr:GetAttribute(attrName)
-		if type(a) == "boolean" and a then return true end
-		if type(a) == "number" and a > 0 then return true end
-		if type(a) == "string" and a ~= "" and a:lower() ~= "false" and a:lower() ~= "none" and a:lower() ~= "0" then return true end
-		if plr.Character then
-			local ca = plr.Character:GetAttribute(attrName)
-			if type(ca) == "boolean" and ca then return true end
-			if type(ca) == "number" and ca > 0 then return true end
-			if type(ca) == "string" and ca ~= "" and ca:lower() ~= "false" and ca:lower() ~= "none" and ca:lower() ~= "0" then return true end
-		end
+end
+-- Part 4: Tracking Helpers & Target Lookups
+local function TrackConn(c)
+	if c then table.insert(V15.Connections, c) end
+	return c
+end
+
+local function TrackDrawing(d)
+	if d then table.insert(V15.Drawings, d) end
+	return d
+end
+
+local function GetAccentColor()
+	local item = Accents[Config.AccentIndex] or Accents[1]
+	return item and item.Color or Color3.fromRGB(45, 225, 130)
+end
+
+local function GetScaledFov(baseRadius)
+	Camera = Workspace.CurrentCamera
+	if not Camera or not Config.ScaleFovByScreen then return baseRadius end
+	local vp = Camera.ViewportSize
+	local ref = math.min(vp.X, vp.Y)
+	if ref <= 0 then return baseRadius end
+	return math.clamp(baseRadius * (ref / 720), 45, 420)
+end
+
+local function IsSameTeam(plr)
+	if not plr or plr == LocalPlayer then return false end
+	if LocalPlayer.Team and plr.Team then
+		return LocalPlayer.Team == plr.Team
 	end
-	if plr.Team and plr.Team.Name:lower():find("wanted", 1, true) then return true end
-	local ls = plr:FindFirstChild("leaderstats")
-	if ls then
-		for _, stat in ipairs(ls:GetChildren()) do
-			local lname = stat.Name:lower()
-			if lname:find("wanted", 1, true) or lname:find("bounty", 1, true) then
-				if stat:IsA("BoolValue") and stat.Value then return true end
-				if (stat:IsA("IntValue") or stat:IsA("NumberValue")) and stat.Value > 0 then return true end
-				if stat:IsA("StringValue") and stat.Value ~= "" and stat.Value:lower() ~= "none" and stat.Value:lower() ~= "0" then return true end
-			end
-		end
-	end
-	if plr.Character then
-		for _, desc in ipairs(plr.Character:GetDescendants()) do
-			if desc:IsA("TextLabel") then
-				local txt = desc.Text:lower()
-				if txt:find("wanted", 1, true) or txt:find("bounty", 1, true) then return true end
-			end
-		end
+	if LocalPlayer.Neutral == false and plr.Neutral == false then
+		return LocalPlayer.TeamColor == plr.TeamColor
 	end
 	return false
 end
 
-local function IsSameTeam(plr, checkEnabled)
-	if not checkEnabled then return false end
-	return (LocalPlayer.Team ~= nil and plr.Team ~= nil and LocalPlayer.Team == plr.Team)
-end
-
-local function GetVehicleModel(character)
-	local hum = character and character:FindFirstChildOfClass("Humanoid")
-	local seat = hum and hum.SeatPart
-	if seat and seat:IsA("BasePart") then
-		local cur = seat.Parent
-		while cur and cur ~= workspace do
-			if cur:IsA("Model") and cur:FindFirstChildWhichIsA("VehicleSeat", true) then return cur end
-			if cur:IsA("Model") and cur.PrimaryPart then return cur end
-			cur = cur.Parent
-		end
-		return seat.Parent
-	end
-	return nil
-end
-
-local SharedRayParams = RaycastParams.new()
-SharedRayParams.FilterType = Enum.RaycastFilterType.Exclude
-SharedRayParams.IgnoreWater = true
-local SharedIgnoreList = table.create(6)
-
-local function IsVisible(targetPart, wallCheckEnabled)
-	if not wallCheckEnabled or not targetPart then return true end
-	local cam = workspace.CurrentCamera
-	if not cam then return true end
-	local origin = cam.CFrame.Position
-	local direction = targetPart.Position - origin
-
-	table.clear(SharedIgnoreList)
-	if Cache.LocalChar then
-		table.insert(SharedIgnoreList, Cache.LocalChar)
-		local myVeh = GetVehicleModel(Cache.LocalChar)
-		if myVeh then table.insert(SharedIgnoreList, myVeh) end
-	end
-	if targetPart.Parent then
-		table.insert(SharedIgnoreList, targetPart.Parent)
-		local theirVeh = GetVehicleModel(targetPart.Parent)
-		if theirVeh then table.insert(SharedIgnoreList, theirVeh) end
-	end
-
-	SharedRayParams.FilterDescendantsInstances = SharedIgnoreList
-	local hit = workspace:Raycast(origin, direction, SharedRayParams)
-	if not hit then return true end
-	local hitInst = hit.Instance
-	if hitInst and (hitInst.Transparency >= 0.45 or hitInst.Name:lower():find("glass", 1, true) or hitInst.Name:lower():find("window", 1, true)) then
-		return true
-	end
-	return false
-end
-
-local function GetStudsDistance(worldPos)
-	if not worldPos then return 0 end
-	local cam = workspace.CurrentCamera
-	local refPos = (Cache.LocalRoot and Cache.LocalRoot.Position) or (cam and cam.CFrame.Position)
-	if not refPos then return 0 end
-	return (refPos - worldPos).Magnitude
-end
-
-local function IsWithinMaxStuds(targetPart, maxStuds)
-	if not targetPart then return true end
-	return GetStudsDistance(targetPart.Position) <= maxStuds
-end
-
-local function GetScreenFovDistance(cam, worldPos)
-	local sp, onScreen = cam:WorldToViewportPoint(worldPos)
-	if not onScreen or sp.Z <= 0 then
-		return math.huge, sp
-	end
-	local vp = cam.ViewportSize
-	local dx = sp.X - (vp.X * 0.5)
-	local dy = sp.Y - (vp.Y * 0.5)
-	return math.sqrt(dx * dx + dy * dy), sp
-end
-
-local function GetEffectiveFovRadius()
-	if State.ActiveGameId == "UrbanReload" and GameFeatureConfig.ReloadWideFovAssist then
-		return math.max(AimConfig.FovRadius, 235)
-	end
-	return AimConfig.FovRadius
-end
-
-local NearestScanOrder = {"Head", "UpperTorso", "HumanoidRootPart", "LowerTorso", "Torso"}
-
-local function ResolveTargetPart(entry, cam, maxFov)
-	local char = entry and entry.Char
+local function GetParts(plr)
+	local char = plr and plr.Character
 	if not char then return nil end
-	local parts = entry.Parts
-	local hum = entry.Hum
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local root = char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	if not hum or not root then return nil end
+	return {
+		Char = char,
+		Hum = hum,
+		Root = root,
+		Head = char:FindFirstChild("Head"),
+		Upper = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or root,
+		ArmL = char:FindFirstChild("LeftUpperArm") or char:FindFirstChild("Left Arm"),
+		ArmR = char:FindFirstChild("RightUpperArm") or char:FindFirstChild("Right Arm")
+	}
+end
+-- Part 5: Visibility, Target Validation & Smart Bone Picker
+local function IsPartVisibleFast(part, char)
+	Camera = Workspace.CurrentCamera
+	if not Camera or not part then return false end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = {LocalPlayer.Character, char}
+	params.IgnoreWater = true
+	local origin = Camera.CFrame.Position
+	local dir = part.Position - origin
+	local hit = Workspace:Raycast(origin, dir, params)
+	return hit == nil
+end
 
-	if AimConfig.VehicleAim and hum and hum.SeatPart then
-		local vPart = parts.UpperTorso or parts.Torso or parts.Head
-		if vPart and vPart.Parent and GetScreenFovDistance(cam, vPart.Position) <= maxFov then
-			return vPart
-		end
+local function IsValidTarget(plr, checkWall, isSilent)
+	if not plr or plr == LocalPlayer then return false end
+	if V15.Blacklist[plr.UserId] then return false end
+	local p = GetParts(plr)
+	if not p then return false end
+	if Config.AliveCheck and p.Hum.Health <= 0 then return false end
+	if Config.IgnoreForceField and p.Char:FindFirstChildOfClass("ForceField") then return false end
+	if Config.IgnoreRagdoll and (p.Hum.PlatformStand or p.Hum:GetState() == Enum.HumanoidStateType.Ragdoll or p.Hum:GetState() == Enum.HumanoidStateType.FallingDown) then
+		return false
 	end
 
-	if AimConfig.AimPart == "NearestPart" and cam then
-		local bestPart = nil
-		local bestDist = math.huge
-		for _, boneName in ipairs(NearestScanOrder) do
-			local candidate = parts[boneName] or char:FindFirstChild(boneName)
-			if candidate and candidate:IsA("BasePart") and candidate.Parent then
-				local fovDist = GetScreenFovDistance(cam, candidate.Position)
-				if fovDist <= maxFov and fovDist < bestDist and IsVisible(candidate, AimConfig.WallCheck) then
-					bestDist = fovDist
-					bestPart = candidate
+	local teamCheck = isSilent and Config.SilentTeamCheck or Config.TeamCheck
+	if teamCheck and IsSameTeam(plr) then return false end
+
+	Camera = Workspace.CurrentCamera
+	if not Camera then return false end
+	local dist = (p.Root.Position - Camera.CFrame.Position).Magnitude
+	if dist > Config.MaxDistance then return false end
+
+	if checkWall then
+		local cached = V15.CachedVisible[plr.UserId]
+		if cached ~= nil then
+			return cached
+		end
+		local probe = p.Head or p.Upper or p.Root
+		local vis = IsPartVisibleFast(probe, p.Char)
+		V15.CachedVisible[plr.UserId] = vis
+		return vis
+	end
+
+	return true
+end
+
+local function PickAimPart(plr, modeChoice, checkPartWall)
+	local p = GetParts(plr)
+	if not p then return nil end
+	if modeChoice == "Head" then return p.Head or p.Upper or p.Root end
+	if modeChoice == "UpperTorso" then return p.Upper or p.Root or p.Head end
+	if modeChoice == "HumanoidRootPart" then return p.Root end
+
+	Camera = Workspace.CurrentCamera
+	if not Camera then return p.Upper or p.Root end
+	local center = Vector2.new(Camera.ViewportSize.X * 0.5, Camera.ViewportSize.Y * 0.5)
+	local bestPart, bestScore = p.Upper or p.Root, math.huge
+
+	for _, cand in ipairs({p.Head, p.Upper, p.ArmL, p.ArmR, p.Root}) do
+		if cand then
+			local sp, onScreen = Camera:WorldToViewportPoint(cand.Position)
+			if onScreen and sp.Z > 0 then
+				local pxDist = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+				local penalty = 0
+				if checkPartWall and not IsPartVisibleFast(cand, p.Char) then
+					penalty = 9999
+				end
+				local total = pxDist + penalty
+				if total < bestScore then
+					bestScore = total
+					bestPart = cand
 				end
 			end
 		end
-		if bestPart then return bestPart end
 	end
-
-	local chosen = parts[AimConfig.AimPart] or char:FindFirstChild(AimConfig.AimPart)
-	if chosen and chosen:IsA("BasePart") and chosen.Parent then return chosen end
-	return parts.UpperTorso or parts.Torso or parts.HumanoidRootPart or parts.Head or char:FindFirstChildWhichIsA("BasePart")
+	return bestPart
 end
-
-local function UpdatePlayerVelocity(entry, part)
-	if not entry or not part then return Vector3.zero end
-	local now = os.clock()
-	local dt = now - (entry.LastTime or now)
-	local rawVel = part.AssemblyLinearVelocity or part.Velocity or Vector3.zero
-
-	if entry.LastPos and dt > 0.001 and dt < 0.25 then
-		local posVel = (part.Position - entry.LastPos) / dt
-		if rawVel.Magnitude < 0.5 and posVel.Magnitude > 0.5 and posVel.Magnitude < 400 then
-			rawVel = posVel
-		end
-	end
-
-	entry.LastPos = part.Position
-	entry.LastTime = now
-	entry.SmoothVel = entry.SmoothVel:Lerp(rawVel, 0.5)
-	return entry.SmoothVel
-end
-
--- Strictly returns raw part.Position when PredictionEnabled is OFF; strictly 0 drop when DropCompensation <= 0
-local function PredictTargetPosition(entry, part)
+-- Part 6: Prediction & Target Scoring
+local function GetPredictedWorldPos(plr, part, leadTime, dt)
 	if not part then return nil end
-	local basePos = part.Position
-	if not AimConfig.PredictionEnabled then
-		return basePos
+	local pos = part.Position
+	if not Config.Prediction then return pos end
+
+	local now = os.clock()
+	local prev = V15.TargetHistory[plr.UserId]
+	local vel = part.AssemblyLinearVelocity or part.Velocity or Vector3.zero
+	if vel.Magnitude < 0.4 and prev and prev.Pos and (now - prev.Time) > 0.004 then
+		vel = (part.Position - prev.Pos) / (now - prev.Time)
 	end
+	V15.TargetHistory[plr.UserId] = { Pos = part.Position, Vel = vel, Time = now }
 
-	local vel = UpdatePlayerVelocity(entry, part)
-	local studs = GetStudsDistance(basePos)
-	local distScale = math.clamp(studs / 80, 0.35, 1.45)
-
-	local leadTime = AimConfig.PredictionLead * distScale
-	if AimConfig.PingCompensation then
-		leadTime = leadTime + (State.CurrentPingMs * 0.00055)
-	end
-
-	local predicted = basePos + (vel * leadTime)
-
-	if AimConfig.DropCompensation > 0 then
-		local dropStuds = math.max(0, studs - 30) * 0.0045 * AimConfig.DropCompensation
-		predicted = predicted + Vector3.new(0, dropStuds, 0)
-	end
-
-	return predicted
-end
-local function IsTargetInStrictFov(cam, part, predictedPos, maxFov)
-	if not cam or not part or not part.Parent then return false end
-	local partFov = GetScreenFovDistance(cam, part.Position)
-	if partFov > maxFov then return false end
-	if predictedPos then
-		local predFov = GetScreenFovDistance(cam, predictedPos)
-		if predFov > (maxFov + 12) then return false end
-	end
-	return true
+	local pingAdd = 0
+	pcall(function()
+		pingAdd = math.clamp(LocalPlayer:GetNetworkPing() * 0.45, 0, 0.14)
+	end)
+	return pos + (vel * ((leadTime or Config.PredictionLead) + pingAdd))
 end
 
-local function IsLockedTargetStillValid(plr, part, cam, maxFov)
-	if not plr or not part or not part.Parent or not cam then return false end
-	local entry = Cache.Players[plr]
-	if not entry or not entry.Char or entry.Char == Cache.LocalChar then return false end
-	if AimConfig.AliveCheck and (not entry.Hum or entry.Hum.Health <= 0) then return false end
-	if IsSameTeam(plr, AimConfig.TeamCheck) then return false end
-	if not IsWithinMaxStuds(part, AimConfig.MaxLockStuds) then return false end
-	if GetScreenFovDistance(cam, part.Position) > maxFov then return false end
-	if not IsVisible(part, AimConfig.WallCheck) then return false end
+local function FindBestTarget(fovPx, partMode, useWall, isSilent)
+	Camera = Workspace.CurrentCamera
+	if not Camera then return nil, nil, math.huge end
+	local center = Vector2.new(Camera.ViewportSize.X * 0.5, Camera.ViewportSize.Y * 0.5)
+	local bestPlr, bestPart, bestScore = nil, nil, math.huge
 
-	if AimConfig.LockBehavior == "StrictFov" then
-		-- If another target is way closer to crosshair than current target, let better target win
-		local currentFov = GetScreenFovDistance(cam, part.Position)
-		for otherPlr, otherEntry in pairs(Cache.Players) do
-			if otherPlr ~= plr and otherPlr ~= LocalPlayer and otherEntry.Char and not IsSameTeam(otherPlr, AimConfig.TeamCheck) then
-				if (not AimConfig.AliveCheck) or (otherEntry.Hum and otherEntry.Hum.Health > 0) then
-					local otherPart = ResolveTargetPart(otherEntry, cam, maxFov)
-					if otherPart and IsWithinMaxStuds(otherPart, AimConfig.MaxLockStuds) then
-						local otherFov = GetScreenFovDistance(cam, otherPart.Position)
-						if otherFov + 22 < currentFov and IsVisible(otherPart, AimConfig.WallCheck) then
-							return false
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local needWall = isSilent and Config.SilentWallCheck or (useWall and Config.WallCheck)
+		if IsValidTarget(plr, needWall, isSilent) then
+			local p = GetParts(plr)
+			local part = PickAimPart(plr, partMode, needWall)
+			if p and part then
+				local dist = (p.Root.Position - Camera.CFrame.Position).Magnitude
+				local sp, onScreen = Camera:WorldToViewportPoint(part.Position)
+				if onScreen and sp.Z > 0 then
+					local fovDist = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+					if fovDist <= fovPx then
+						local score = fovDist
+						if Config.Priority == "Distance" then
+							score = dist
+						elseif Config.Priority == "LowHP" then
+							score = p.Hum.Health + (fovDist * 0.25)
+						elseif Config.Priority == "Smart" then
+							local hpRatio = math.clamp(p.Hum.Health / math.max(p.Hum.MaxHealth, 1), 0.1, 1)
+							score = (fovDist * 0.65) + (dist * 0.11) + (hpRatio * 32)
 						end
-					end
-				end
-			end
-		end
-	end
-
-	return true
-end
-
-local function AcquireTarget(forceRefresh)
-	local cam = workspace.CurrentCamera
-	if not cam then return nil, nil end
-	local maxFov = GetEffectiveFovRadius()
-
-	if AimConfig.LockBehavior == "SnapClosest" then
-		State.LockedPlayer = nil
-		State.LockedPart = nil
-	elseif not forceRefresh and AimConfig.StickyTarget and IsLockedTargetStillValid(State.LockedPlayer, State.LockedPart, cam, maxFov) then
-		if AimConfig.AimPart == "NearestPart" then
-			local refreshedPart = ResolveTargetPart(Cache.Players[State.LockedPlayer], cam, maxFov)
-			if refreshedPart then State.LockedPart = refreshedPart end
-		end
-		return State.LockedPlayer, State.LockedPart
-	end
-
-	local nowMs = os.clock() * 1000
-	if not forceRefresh and State.LockedPlayer ~= nil and AimConfig.LockBehavior == "HoldFocus" and (nowMs - State.LastTargetSwitchTime) < AimConfig.SwitchDelayMs then
-		if IsLockedTargetStillValid(State.LockedPlayer, State.LockedPart, cam, maxFov) then
-			return State.LockedPlayer, State.LockedPart
-		end
-	end
-
-	local bestPlr, bestPart = nil, nil
-	local bestScore = math.huge
-
-	for plr, entry in pairs(Cache.Players) do
-		if plr ~= LocalPlayer and entry.Char and not IsSameTeam(plr, AimConfig.TeamCheck) then
-			local hum = entry.Hum
-			if (not AimConfig.AliveCheck) or (hum and hum.Health > 0) then
-				local part = ResolveTargetPart(entry, cam, maxFov)
-				if part and IsWithinMaxStuds(part, AimConfig.MaxLockStuds) then
-					local fovDist = GetScreenFovDistance(cam, part.Position)
-					if fovDist <= maxFov and IsVisible(part, AimConfig.WallCheck) then
-						local metric = fovDist
-						local studsDist = GetStudsDistance(part.Position)
-						local hpRatio = hum and math.clamp(hum.Health / math.max(1, hum.MaxHealth), 0, 1) or 1
-
-						if AimConfig.PriorityMode == "Crosshair" then
-							metric = fovDist
-						elseif AimConfig.PriorityMode == "Distance" then
-							metric = studsDist
-						elseif AimConfig.PriorityMode == "LowestHP" then
-							metric = (hpRatio * 400) + fovDist
-						elseif AimConfig.PriorityMode == "Smart" then
-							metric = (fovDist * 1.15) + (studsDist * 0.04) + (hpRatio * 25)
+						if Config.StickyAim and plr == V15.LockedPlayer then
+							score = score * (1 - Config.Stickiness)
 						end
-
-						if metric < bestScore then
-							bestScore = metric
+						if score < bestScore then
+							bestScore = score
 							bestPlr = plr
 							bestPart = part
 						end
@@ -962,1780 +368,1091 @@ local function AcquireTarget(forceRefresh)
 		end
 	end
 
-	if bestPlr ~= State.LockedPlayer then
-		State.LastTargetSwitchTime = nowMs
-	end
-	State.LockedPlayer = bestPlr
-	State.LockedPart = bestPart
-	return bestPlr, bestPart
+	return bestPlr, bestPart, bestScore
 end
-local function IsAimActive()
-	if not AimConfig.Enabled then return false end
-	if AimConfig.ButtonMode == "Toggle" then
-		return State.ToggleActive
+-- Part 7: Safer Silent Aim Resolver & Hooks
+local function ComputeSilentPoint(dt)
+	if not Config.SilentEnabled then return nil end
+	if math.random(1, 100) > Config.SilentHitChance then return nil end
+
+	local fovPx = GetScaledFov(Config.SilentFovRadius)
+	local plr, part = FindBestTarget(fovPx, Config.SilentPart, Config.SilentWallCheck, true)
+	if not plr or not part then return nil end
+
+	Camera = Workspace.CurrentCamera
+	if not Camera then return nil end
+
+	local aimWorld = Config.SilentPrediction and GetPredictedWorldPos(plr, part, Config.PredictionLead * 0.85, dt) or part.Position
+	local camPos = Camera.CFrame.Position
+	local vec = aimWorld - camPos
+	if vec.Magnitude < 0.05 then return nil end
+
+	local desiredDir = vec.Unit
+	local lookDir = Camera.CFrame.LookVector
+	local angleDeg = math.deg(math.acos(math.clamp(lookDir:Dot(desiredDir), -1, 1)))
+
+	if Config.SafeMode and angleDeg > Config.SilentMaxAngleDeg then
+		local ratio = math.clamp(Config.SilentMaxAngleDeg / math.max(angleDeg, 0.001), 0, 1)
+		local clampedDir = lookDir:Lerp(desiredDir, ratio).Unit
+		return camPos + (clampedDir * vec.Magnitude)
 	end
-	return AimConfig.HoldingAim
+
+	return aimWorld
 end
 
-local function ComputeSmoothAlpha(dt, fovErrorPx)
-	local s = AimConfig.Smoothness
-	if AimConfig.SmoothingMode == "Instant" or s >= 0.99 then
-		return 1
-	end
-	local clampedDt = math.clamp(dt, 0.001, 0.05)
-	if AimConfig.SmoothingMode == "Linear" then
-		return math.clamp(s * clampedDt * 24, 0.04, 1)
-	elseif AimConfig.SmoothingMode == "Exponential" then
-		return math.clamp(1 - math.pow(1 - s, clampedDt * 60), 0.05, 1)
-	else
-		local boost = math.clamp(fovErrorPx / 160, 0.35, 1.25)
-		return math.clamp((1 - math.pow(1 - s, clampedDt * 55)) * boost, 0.05, 1)
-	end
-end
-
-local function StepAimAssist(dt)
-	local cam = workspace.CurrentCamera
-	if not cam then return end
-	local maxFov = GetEffectiveFovRadius()
-
-	if IsAimActive() then
-		local justStarted = not State.WasAiming
-		local plr, part = AcquireTarget(justStarted)
-		if plr and part and part.Parent then
-			local entry = Cache.Players[plr]
-			local aimPos = PredictTargetPosition(entry, part)
-
-			-- Strict FOV guard: never aim if target or predicted aim point left the FOV circle
-			if not IsTargetInStrictFov(cam, part, aimPos, maxFov) then
-				State.LockedPlayer = nil
-				State.LockedPart = nil
-				State.LockedPredictedPos = nil
-				State.WasAiming = true
-				return
-			end
-
-			State.LockedPredictedPos = aimPos
-			local fovErr = GetScreenFovDistance(cam, aimPos)
-			if fovErr > AimConfig.DeadzonePx and fovErr <= (maxFov + 12) then
-				local camPos = cam.CFrame.Position
-				local deltaVec = aimPos - camPos
-				if deltaVec.Magnitude > 0.01 then
-					local targetDir = deltaVec.Unit
-					local alpha = ComputeSmoothAlpha(dt, fovErr)
-					if alpha >= 0.99 then
-						cam.CFrame = CFrame.lookAt(camPos, camPos + targetDir)
-					else
-						local blended = cam.CFrame.LookVector:Lerp(targetDir, alpha)
-						if blended.Magnitude > 0.001 then
-							cam.CFrame = CFrame.lookAt(camPos, camPos + blended.Unit)
+local function InstallHooks()
+	if V15.HooksInstalled or not hookmetamethod or not getnamecallmethod then return end
+	local ok = pcall(function()
+		V15.OrigNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+			local method = getnamecallmethod()
+			if Config.SilentEnabled and not checkcaller() then
+				local silentPos = ComputeSilentPoint(0.016)
+				if silentPos then
+					if self == Workspace then
+						if method == "Raycast" then
+							local args = {...}
+							if typeof(args[1]) == "Vector3" and typeof(args[2]) == "Vector3" then
+								args[2] = (silentPos - args[1]).Unit * args[2].Magnitude
+								return V15.OrigNamecall(self, unpack(args))
+							end
+						elseif method == "FindPartOnRay" or method == "FindPartOnRayWithIgnoreList" or method == "FindPartOnRayWithWhitelist" then
+							local args = {...}
+							if typeof(args[1]) == "Ray" then
+								local rOrigin = args[1].Origin
+								local rLen = args[1].Direction.Magnitude
+								args[1] = Ray.new(rOrigin, (silentPos - rOrigin).Unit * rLen)
+								return V15.OrigNamecall(self, unpack(args))
+							end
+						end
+					elseif method == "ScreenPointToRay" or method == "ViewportPointToRay" then
+						local args = {...}
+						if typeof(args[1]) == "number" and typeof(args[2]) == "number" then
+							local cam = Workspace.CurrentCamera
+							if cam then
+								local orig = cam.CFrame.Position
+								return Ray.new(orig, (silentPos - orig).Unit)
+							end
 						end
 					end
 				end
 			end
-		else
-			State.LockedPredictedPos = nil
-		end
-		State.WasAiming = true
-	else
-		if State.WasAiming then
-			State.LockedPlayer = nil
-			State.LockedPart = nil
-			State.LockedPredictedPos = nil
-			State.WasAiming = false
-		end
-	end
-end
-
-local function GetEquippedTool()
-	if not Cache.LocalChar then return nil end
-	for _, child in ipairs(Cache.LocalChar:GetChildren()) do
-		if child:IsA("Tool") then return child end
-	end
-	return nil
-end
-
-local function PulseMobileTouchFire(isDown)
-	if not TriggerConfig.MobileTouchFire then return end
-	local cam = workspace.CurrentCamera
-	local vp = cam and cam.ViewportSize or Vector2.new(800, 450)
-	-- Common mobile right-side fire touch zone + center tap fallback
-	local touchPos = Vector2.new(vp.X * 0.84, vp.Y * 0.72)
-	if VirtualInputManager then
-		pcall(function()
-			VirtualInputManager:SendTouchEvent(99, isDown and Enum.UserInputState.Begin.Value or Enum.UserInputState.End.Value, touchPos.X, touchPos.Y)
+			return V15.OrigNamecall(self, ...)
 		end)
-	end
-end
 
-local function SendPrimaryFirePulse(holdState)
-	local tool = GetEquippedTool()
-	if tool and holdState ~= false then
-		pcall(function() tool:Activate() end)
-	end
-
-	if holdState == true then
-		State.TriggerTouchActive = true
-		PulseMobileTouchFire(true)
-		if typeof(mouse1press) == "function" then
-			pcall(mouse1press)
-		elseif VirtualInputManager then
-			local cam = workspace.CurrentCamera
-			local vp = cam and cam.ViewportSize or Vector2.new(640, 360)
-			pcall(function()
-				VirtualInputManager:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, true, game, 0)
-			end)
-		end
-	elseif holdState == false then
-		State.TriggerTouchActive = false
-		PulseMobileTouchFire(false)
-		if typeof(mouse1release) == "function" then
-			pcall(mouse1release)
-		elseif VirtualInputManager then
-			local cam = workspace.CurrentCamera
-			local vp = cam and cam.ViewportSize or Vector2.new(640, 360)
-			pcall(function()
-				VirtualInputManager:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, false, game, 0)
-			end)
-		end
-	else
-		PulseMobileTouchFire(true)
-		task.delay(0.03, function() PulseMobileTouchFire(false) end)
-		if typeof(mouse1click) == "function" then
-			pcall(mouse1click)
-		elseif VirtualInputManager then
-			local cam = workspace.CurrentCamera
-			local vp = cam and cam.ViewportSize or Vector2.new(640, 360)
-			pcall(function()
-				VirtualInputManager:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, true, game, 0)
-				VirtualInputManager:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, false, game, 0)
-			end)
-		end
-	end
-end
-
-local TriggerRayParams = RaycastParams.new()
-TriggerRayParams.FilterType = Enum.RaycastFilterType.Exclude
-TriggerRayParams.IgnoreWater = true
-
-local function FindCrosshairTriggerTarget(cam)
-	local origin = cam.CFrame.Position
-	local dir = cam.CFrame.LookVector * TriggerConfig.MaxStuds
-	TriggerRayParams.FilterDescendantsInstances = Cache.LocalChar and {Cache.LocalChar} or {}
-	local hit = workspace:Raycast(origin, dir, TriggerRayParams)
-	if hit and hit.Instance then
-		local model = hit.Instance:FindFirstAncestorOfClass("Model")
-		local plr = model and Players:GetPlayerFromCharacter(model)
-		if plr and plr ~= LocalPlayer and not IsSameTeam(plr, TriggerConfig.TeamCheck) then
-			if (not TriggerConfig.HeadOnly) or hit.Instance.Name == "Head" then
-				local entry = Cache.Players[plr]
-				if entry and entry.Hum and entry.Hum.Health > 0 then
-					return plr, hit.Instance
-				end
-			end
-		end
-	end
-
-	if TriggerConfig.MagnetPx > 0 then
-		for plr, entry in pairs(Cache.Players) do
-			if plr ~= LocalPlayer and entry.Char and entry.Hum and entry.Hum.Health > 0 and not IsSameTeam(plr, TriggerConfig.TeamCheck) then
-				local checkParts = TriggerConfig.HeadOnly and {entry.Parts.Head} or {entry.Parts.Head, entry.Parts.UpperTorso, entry.Parts.HumanoidRootPart}
-				for _, p in ipairs(checkParts) do
-					if p and p.Parent and IsWithinMaxStuds(p, TriggerConfig.MaxStuds) then
-						local fovDist = GetScreenFovDistance(cam, p.Position)
-						if fovDist <= TriggerConfig.MagnetPx and IsVisible(p, TriggerConfig.WallCheck) then
-							return plr, p
+		if Config.SilentHookMouse and Mouse then
+			V15.OrigIndex = hookmetamethod(Mouse, "__index", function(self, key)
+				if Config.SilentEnabled and not checkcaller() and self == Mouse then
+					local silentPos = ComputeSilentPoint(0.016)
+					if silentPos then
+						if key == "Hit" then
+							return CFrame.lookAt(silentPos, silentPos + Camera.CFrame.LookVector)
+						elseif key == "UnitRay" then
+							local orig = Camera.CFrame.Position
+							return Ray.new(orig, (silentPos - orig).Unit)
 						end
 					end
 				end
-			end
-		end
-	end
-	return nil, nil
-end
-
-local function ReleaseTriggerHold()
-	if State.TriggerHoldingClick or State.TriggerTouchActive then
-		State.TriggerHoldingClick = false
-		State.TriggerTouchActive = false
-		SendPrimaryFirePulse(false)
-	end
-end
-
-local function StepTriggerBot()
-	if not TriggerConfig.Enabled then
-		State.TriggerHoverSince = 0
-		ReleaseTriggerHold()
-		return
-	end
-	if TriggerConfig.Mode == "WithAim" and not IsAimActive() then
-		State.TriggerHoverSince = 0
-		ReleaseTriggerHold()
-		return
-	end
-	if Cache.LocalHum and Cache.LocalHum.Health <= 0 then
-		State.TriggerHoverSince = 0
-		ReleaseTriggerHold()
-		return
-	end
-
-	local cam = workspace.CurrentCamera
-	if not cam then return end
-	local targetPlr = FindCrosshairTriggerTarget(cam)
-	local nowMs = os.clock() * 1000
-
-	if targetPlr then
-		if State.TriggerHoverSince == 0 then
-			State.TriggerHoverSince = nowMs
-		end
-		if (nowMs - State.TriggerHoverSince) >= TriggerConfig.DelayMs then
-			if TriggerConfig.FireMode == "Hold" then
-				if not State.TriggerHoldingClick then
-					State.TriggerHoldingClick = true
-					SendPrimaryFirePulse(true)
-				elseif (nowMs - State.TriggerLastShot) >= TriggerConfig.CooldownMs then
-					State.TriggerLastShot = nowMs
-					local tool = GetEquippedTool()
-					if tool then pcall(function() tool:Activate() end) end
-				end
-			elseif (nowMs - State.TriggerLastShot) >= TriggerConfig.CooldownMs then
-				State.TriggerLastShot = nowMs
-				if TriggerConfig.FireMode == "Burst" then
-					task.spawn(function()
-						for _ = 1, 3 do
-							if not TriggerConfig.Enabled then break end
-							SendPrimaryFirePulse(nil)
-							task.wait(0.055)
-						end
-					end)
-				else
-					SendPrimaryFirePulse(nil)
-				end
-			end
-		end
-	else
-		State.TriggerHoverSince = 0
-		ReleaseTriggerHold()
-	end
-end
-
-RunService:BindToRenderStep(RandomId(10), Enum.RenderPriority.Last.Value, function(dt)
-	StepAimAssist(dt)
-	StepTriggerBot()
-end)
-local HasDrawing = (typeof(Drawing) == "table" and typeof(Drawing.new) == "function")
-local FovCircle, TargetSnapline, PredDot
-if HasDrawing then
-	FovCircle = Drawing.new("Circle")
-	FovCircle.Thickness = 1.4
-	FovCircle.NumSides = 60
-	FovCircle.Filled = false
-	FovCircle.Transparency = 0.72
-	FovCircle.Visible = false
-
-	TargetSnapline = Drawing.new("Line")
-	TargetSnapline.Thickness = 1.3
-	TargetSnapline.Transparency = 0.85
-	TargetSnapline.Visible = false
-
-	PredDot = Drawing.new("Circle")
-	PredDot.Thickness = 1.5
-	PredDot.NumSides = 20
-	PredDot.Radius = 4.5
-	PredDot.Filled = true
-	PredDot.Transparency = 0.92
-	PredDot.Visible = false
-end
-
-local SkeletonPairs = {
-	{"Head", "UpperTorso"}, {"UpperTorso", "LowerTorso"},
-	{"UpperTorso", "LeftUpperArm"}, {"LeftUpperArm", "LeftLowerArm"}, {"LeftLowerArm", "LeftHand"},
-	{"UpperTorso", "RightUpperArm"}, {"RightUpperArm", "RightLowerArm"}, {"RightLowerArm", "RightHand"},
-	{"LowerTorso", "LeftUpperLeg"}, {"LeftUpperLeg", "LeftLowerLeg"}, {"LeftLowerLeg", "LeftFoot"},
-	{"LowerTorso", "RightUpperLeg"}, {"RightUpperLeg", "RightLowerLeg"}, {"RightLowerLeg", "RightFoot"},
-	{"Head", "Torso"}, {"Torso", "Left Arm"}, {"Torso", "Right Arm"}, {"Torso", "Left Leg"}, {"Torso", "Right Leg"}
-}
-
-local EspCache = {}
-local lastWantedScan = 0
-
-local function GetOrCreateEsp(plr)
-	if not HasDrawing then return nil end
-	local existing = EspCache[plr]
-	if existing then return existing end
-	local box = Drawing.new("Square")
-	box.Thickness = 1.2
-	box.Filled = false
-	box.Visible = false
-	local label = Drawing.new("Text")
-	label.Size = 13
-	label.Center = true
-	label.Outline = true
-	label.Visible = false
-	local tracer = Drawing.new("Line")
-	tracer.Thickness = 1.1
-	tracer.Visible = false
-	local headDot = Drawing.new("Circle")
-	headDot.Thickness = 1.2
-	headDot.NumSides = 16
-	headDot.Filled = false
-	headDot.Radius = 4
-	headDot.Visible = false
-	local bones = table.create(#SkeletonPairs)
-	for i = 1, #SkeletonPairs do
-		local line = Drawing.new("Line")
-		line.Thickness = 1.2
-		line.Visible = false
-		bones[i] = line
-	end
-	local created = {Box = box, Label = label, Tracer = tracer, HeadDot = headDot, Bones = bones}
-	EspCache[plr] = created
-	return created
-end
-
-local function HideEsp(entry)
-	if not entry then return end
-	entry.Box.Visible = false
-	entry.Label.Visible = false
-	entry.Tracer.Visible = false
-	entry.HeadDot.Visible = false
-	for _, b in ipairs(entry.Bones) do b.Visible = false end
-end
-
-local function HideAllEsp()
-	for _, entry in pairs(EspCache) do HideEsp(entry) end
-	if FovCircle then FovCircle.Visible = false end
-	if TargetSnapline then TargetSnapline.Visible = false end
-	if PredDot then PredDot.Visible = false end
-end
-
-local function ClearEsp(plr)
-	Cache.Players[plr] = nil
-	local entry = EspCache[plr]
-	if entry then
-		entry.Box:Remove()
-		entry.Label:Remove()
-		entry.Tracer:Remove()
-		entry.HeadDot:Remove()
-		for _, b in ipairs(entry.Bones) do b:Remove() end
-		EspCache[plr] = nil
-	end
-end
-
-Players.PlayerRemoving:Connect(ClearEsp)
-
-local UI = {}
-
-local function ReadAccuratePingMs()
-	local netItem = Stats:FindFirstChild("Network")
-	if netItem then
-		for _, statName in ipairs({"Data Ping", "ServerPing", "Ping"}) do
-			local item = netItem:FindFirstChild(statName)
-			if item then
-				local ok, val = pcall(function() return item:GetValue() end)
-				if ok and type(val) == "number" and val > 0 and val < 5000 then
-					return math.floor(val + 0.5)
-				end
-			end
-		end
-	end
-	return State.CurrentPingMs
-end
-
-local frameAccum = 0
-local frameCounter = 0
-
-RunService.RenderStepped:Connect(function(dt)
-	local cam = workspace.CurrentCamera
-	if not cam then return end
-	local clampedDt = math.clamp(dt, 0.001, 0.25)
-	frameAccum += clampedDt
-	frameCounter += 1
-	if frameAccum >= 0.35 then
-		State.CurrentFps = math.floor((frameCounter / frameAccum) + 0.5)
-		State.CurrentPingMs = ReadAccuratePingMs()
-		frameAccum = 0
-		frameCounter = 0
-		if UI.StatsHudFrame and UI.StatsHudLabel then
-			UI.StatsHudFrame.Visible = SafetyConfig.ShowStatsHud
-			if SafetyConfig.ShowStatsHud then
-				local prof = GameProfiles[State.ActiveGameId]
-				local tag = prof and prof.Label or State.ActiveGameId
-				UI.StatsHudLabel.Text = string.format("%s | FPS:%d | %dms", tag, State.CurrentFps, State.CurrentPingMs)
-			end
-		end
-	end
-
-	local vp = cam.ViewportSize
-	local cx, cy = vp.X * 0.5, vp.Y * 0.5
-	local centerVec = Vector2.new(cx, cy)
-	local activeFov = GetEffectiveFovRadius()
-	local isLocked = (State.LockedPlayer ~= nil and State.LockedPart ~= nil and State.LockedPredictedPos ~= nil and IsAimActive())
-
-	if FovCircle then
-		FovCircle.Visible = AimConfig.Enabled and AimConfig.ShowFovCircle
-		FovCircle.Radius = activeFov
-		FovCircle.Color = isLocked and Color3.fromRGB(244, 63, 94) or State.CurrentTheme.Accent
-		FovCircle.Position = centerVec
-	end
-
-	if isLocked and State.LockedPredictedPos then
-		local sp, onScreen = cam:WorldToViewportPoint(State.LockedPredictedPos)
-		local predFovDist = onScreen and sp.Z > 0 and GetScreenFovDistance(cam, State.LockedPredictedPos) or math.huge
-		if onScreen and sp.Z > 0 and predFovDist <= (activeFov + 12) then
-			local targetVec = Vector2.new(sp.X, sp.Y)
-			if TargetSnapline then
-				TargetSnapline.Visible = AimConfig.ShowSnapline
-				TargetSnapline.Color = Color3.fromRGB(244, 63, 94)
-				TargetSnapline.From = centerVec
-				TargetSnapline.To = targetVec
-			end
-			if PredDot then
-				PredDot.Visible = AimConfig.ShowPredDot and AimConfig.PredictionEnabled
-				PredDot.Color = Color3.fromRGB(250, 204, 21)
-				PredDot.Position = targetVec
-			end
-		else
-			if TargetSnapline then TargetSnapline.Visible = false end
-			if PredDot then PredDot.Visible = false end
+				return V15.OrigIndex(self, key)
+			end)
 		end
 
-		if UI.TargetHudFrame and UI.TargetHudLabel then
-			local pEntry = Cache.Players[State.LockedPlayer]
-			local hum = pEntry and pEntry.Hum
-			local hp = hum and math.clamp(math.floor((hum.Health / math.max(1, hum.MaxHealth)) * 100), 0, 100) or 0
-			local studs = math.floor(GetStudsDistance(State.LockedPart.Position) + 0.5)
-			UI.TargetHudFrame.Visible = AimConfig.ShowTargetHud
-			UI.TargetHudLabel.Text = string.format("LOCK: %s | %d%% | %d st", State.LockedPlayer.DisplayName, hp, studs)
-		end
-	else
-		if TargetSnapline then TargetSnapline.Visible = false end
-		if PredDot then PredDot.Visible = false end
-		if UI.TargetHudFrame then UI.TargetHudFrame.Visible = false end
+		V15.HooksInstalled = true
+	end)
+	if not ok then
+		V15.HooksInstalled = false
 	end
+end
 
-	if not HasDrawing then return end
-	local anyEsp = EspConfig.Boxes or EspConfig.Names or EspConfig.Distance or EspConfig.Health or EspConfig.Skeleton or EspConfig.Tracers or EspConfig.HeadDot or EspConfig.WantedOnly
-	if not anyEsp then
-		for _, entry in pairs(EspCache) do HideEsp(entry) end
+InstallHooks()
+-- Part 8: Aimbot Camera Step
+local function IsAiming()
+	if not Config.AimEnabled or V15.DraggingControl then return false end
+	if Config.BlockWhileMenuOpen and V15.MenuOpen then return false end
+	if Config.AimMode == "Always" then return true end
+	if Config.AimMode == "Toggle" then return V15.AimToggled or V15.AimHolding end
+	return V15.AimHolding
+end
+
+local function StepAimbot(dt)
+	Camera = Workspace.CurrentCamera
+	if not Camera then return end
+
+	if not IsAiming() then
+		if V15.LastAimPos and Config.Smoothness > 0.05 then
+			local releaseCF = CFrame.lookAt(Camera.CFrame.Position, V15.LastAimPos)
+			Camera.CFrame = Camera.CFrame:Lerp(releaseCF, math.clamp(dt * 4, 0, 0.18))
+		end
+		V15.LockedPlayer = nil
+		V15.LockedPart = nil
+		V15.LastAimPos = nil
+		V15.LastCamLook = nil
 		return
 	end
 
 	local now = os.clock()
-	local shouldScanWanted = (now - lastWantedScan) >= 0.50
-	if shouldScanWanted then lastWantedScan = now end
+	local fovPx = GetScaledFov(Config.FovRadius)
+	local plr, part = FindBestTarget(fovPx, Config.AimPart, true, false)
 
-	local bottomCenter = Vector2.new(cx, vp.Y)
-	local wantedColor = Color3.fromRGB(245, 158, 11)
-	local normalBoxColor = State.CurrentTheme.Accent
-	local normalBoneColor = Color3.fromRGB(0, 210, 255)
-	local normalTracerColor = Color3.fromRGB(52, 211, 153)
-
-	for plr, pCache in pairs(Cache.Players) do
-		if plr ~= LocalPlayer then
-			local entry = GetOrCreateEsp(plr)
-			if shouldScanWanted then pCache.Wanted = IsPlayerWanted(plr) end
-			local isWanted = pCache.Wanted == true
-			local char = pCache.Char
-			local hum = pCache.Hum
-			local hrp = pCache.Parts.HumanoidRootPart
-			local head = pCache.Parts.Head
-			local skipTeam = EspConfig.TeamCheck and LocalPlayer.Team and plr.Team and (LocalPlayer.Team == plr.Team)
-			local skipWanted = EspConfig.WantedOnly and (not isWanted)
-			local studs = hrp and GetStudsDistance(hrp.Position) or math.huge
-			local overMaxStuds = (studs > EspConfig.MaxStuds)
-
-			if not char or not hum or hum.Health <= 0 or not hrp or not head or skipTeam or skipWanted or overMaxStuds then
-				HideEsp(entry)
-			else
-				local rootScreen, onScreen = cam:WorldToViewportPoint(hrp.Position)
-				if not onScreen or rootScreen.Z <= 0 then
-					HideEsp(entry)
-				else
-					local highlightWanted = (State.ActiveGameId == "SanDiegoRP" and GameFeatureConfig.RpAutoWantedAlert and EspConfig.WantedHighlight and isWanted)
-					local activeColor = (plr == State.LockedPlayer and isLocked) and Color3.fromRGB(244, 63, 94) or (highlightWanted and wantedColor or normalBoxColor)
-					local topPos = cam:WorldToViewportPoint(head.Position + Vector3.new(0, 0.8, 0))
-					local botPos = cam:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3.0, 0))
-					local boxHeight = math.max(18, math.abs(topPos.Y - botPos.Y))
-					local boxWidth = boxHeight * 0.58
-
-					if EspConfig.Boxes or EspConfig.WantedOnly then
-						entry.Box.Color = activeColor
-						entry.Box.Size = Vector2.new(boxWidth, boxHeight)
-						entry.Box.Position = Vector2.new(rootScreen.X - boxWidth * 0.5, topPos.Y)
-						entry.Box.Visible = true
-					else
-						entry.Box.Visible = false
-					end
-
-					if EspConfig.Names or EspConfig.Distance or EspConfig.Health or highlightWanted then
-						local parts = {}
-						if highlightWanted then table.insert(parts, "[WANTED]") end
-						if EspConfig.Names then table.insert(parts, plr.DisplayName) end
-						if EspConfig.Health then
-							local hpPct = math.clamp(math.floor((hum.Health / math.max(1, hum.MaxHealth)) * 100), 0, 100)
-							table.insert(parts, tostring(hpPct) .. "%")
-						end
-						if EspConfig.Distance then
-							table.insert(parts, tostring(math.floor(studs + 0.5)) .. "st")
-						end
-						if #parts > 0 then
-							entry.Label.Color = highlightWanted and wantedColor or Color3.fromRGB(240, 244, 255)
-							entry.Label.Text = table.concat(parts, " | ")
-							entry.Label.Position = Vector2.new(rootScreen.X, topPos.Y - 14)
-							entry.Label.Visible = true
-						else
-							entry.Label.Visible = false
-						end
-					else
-						entry.Label.Visible = false
-					end
-
-					if EspConfig.Tracers then
-						entry.Tracer.Color = highlightWanted and wantedColor or normalTracerColor
-						entry.Tracer.From = bottomCenter
-						entry.Tracer.To = Vector2.new(rootScreen.X, botPos.Y)
-						entry.Tracer.Visible = true
-					else
-						entry.Tracer.Visible = false
-					end
-
-					if EspConfig.HeadDot then
-						local hScreen, hVis = cam:WorldToViewportPoint(head.Position)
-						if hVis and hScreen.Z > 0 then
-							entry.HeadDot.Position = Vector2.new(hScreen.X, hScreen.Y)
-							entry.HeadDot.Color = highlightWanted and wantedColor or Color3.fromRGB(255, 255, 255)
-							entry.HeadDot.Visible = true
-						else
-							entry.HeadDot.Visible = false
-						end
-					else
-						entry.HeadDot.Visible = false
-					end
-
-					if EspConfig.Skeleton then
-						local bCol = highlightWanted and wantedColor or normalBoneColor
-						for idx, pair in ipairs(SkeletonPairs) do
-							local boneLine = entry.Bones[idx]
-							boneLine.Color = bCol
-							local pA = pCache.Parts[pair[1]] or char:FindFirstChild(pair[1])
-							local pB = pCache.Parts[pair[2]] or char:FindFirstChild(pair[2])
-							if pA and pB and pA:IsA("BasePart") and pB:IsA("BasePart") then
-								local sA, visA = cam:WorldToViewportPoint(pA.Position)
-								local sB, visB = cam:WorldToViewportPoint(pB.Position)
-								if visA and visB and sA.Z > 0 and sB.Z > 0 then
-									boneLine.From = Vector2.new(sA.X, sA.Y)
-									boneLine.To = Vector2.new(sB.X, sB.Y)
-									boneLine.Visible = true
-								else
-									boneLine.Visible = false
-								end
-							else
-								boneLine.Visible = false
-							end
-						end
-					else
-						for _, b in ipairs(entry.Bones) do b.Visible = false end
-					end
-				end
-			end
+	if plr ~= V15.LockedPlayer then
+		if V15.LockedPlayer and ((now - V15.LastLockSwitch) * 1000) < Config.SwitchDelayMs then
+			plr = V15.LockedPlayer
+			part = PickAimPart(plr, Config.AimPart, Config.WallCheck)
+		else
+			V15.LockedPlayer = plr
+			V15.LockedPart = part
+			V15.LastLockSwitch = now
 		end
+	else
+		V15.LockedPart = part
 	end
-end)
-local ColorBg = Color3.fromRGB(11, 13, 18)
-local ColorPanel = Color3.fromRGB(18, 22, 30)
-local ColorCard = Color3.fromRGB(24, 29, 39)
-local ColorAccent = Color3.fromRGB(16, 185, 129)
-local ColorAccentBright = Color3.fromRGB(52, 211, 153)
-local ColorStroke = Color3.fromRGB(38, 46, 60)
-local ColorText = Color3.fromRGB(238, 242, 247)
-local ColorMuted = Color3.fromRGB(130, 142, 160)
-local ColorDanger = Color3.fromRGB(239, 68, 68)
 
-UI.KeyGui = Instance.new("ScreenGui")
-UI.KeyGui.Name = RandomId(10)
-UI.KeyGui.ResetOnSpawn = false
-UI.KeyGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-UI.KeyGui.Parent = ParentTarget
-
-local KeyFrame = Instance.new("Frame")
-KeyFrame.Size = UDim2.new(0, 310, 0, 168)
-KeyFrame.Position = UDim2.new(0.5, -155, 0.5, -84)
-KeyFrame.BackgroundColor3 = ColorBg
-KeyFrame.BorderSizePixel = 0
-KeyFrame.Parent = UI.KeyGui
-Instance.new("UICorner", KeyFrame).CornerRadius = UDim.new(0, 12)
-local KeyStroke = Instance.new("UIStroke", KeyFrame)
-KeyStroke.Color = ColorAccent
-KeyStroke.Thickness = 1.5
-
-local KeyTop = Instance.new("Frame")
-KeyTop.Size = UDim2.new(1, 0, 0, 34)
-KeyTop.BackgroundTransparency = 1
-KeyTop.Parent = KeyFrame
-MakeDraggable(KeyTop, KeyFrame)
-
-local keyEmb = BuildCustomEmblem(KeyTop, 20, ColorAccent, false)
-keyEmb.Position = UDim2.new(0, 12, 0.5, -10)
-
-local KeyHeaderLbl = Instance.new("TextLabel")
-KeyHeaderLbl.Size = UDim2.new(0, 160, 1, 0)
-KeyHeaderLbl.Position = UDim2.new(0, 40, 0, 0)
-KeyHeaderLbl.BackgroundTransparency = 1
-KeyHeaderLbl.Text = "Universal Hub Access"
-KeyHeaderLbl.TextColor3 = ColorText
-KeyHeaderLbl.Font = Enum.Font.GothamBold
-KeyHeaderLbl.TextSize = 12
-KeyHeaderLbl.TextXAlignment = Enum.TextXAlignment.Left
-KeyHeaderLbl.Parent = KeyTop
-
-UI.KeyCloseBtn = Instance.new("TextButton")
-UI.KeyCloseBtn.Size = UDim2.new(0, 22, 0, 22)
-UI.KeyCloseBtn.Position = UDim2.new(1, -28, 0.5, -11)
-UI.KeyCloseBtn.BackgroundColor3 = ColorCard
-UI.KeyCloseBtn.Text = "X"
-UI.KeyCloseBtn.TextColor3 = ColorText
-UI.KeyCloseBtn.Font = Enum.Font.GothamBold
-UI.KeyCloseBtn.TextSize = 11
-UI.KeyCloseBtn.Parent = KeyTop
-Instance.new("UICorner", UI.KeyCloseBtn).CornerRadius = UDim.new(0, 6)
-
-UI.KeyInputBox = Instance.new("TextBox")
-UI.KeyInputBox.Size = UDim2.new(1, -24, 0, 34)
-UI.KeyInputBox.Position = UDim2.new(0, 12, 0, 46)
-UI.KeyInputBox.BackgroundColor3 = ColorPanel
-UI.KeyInputBox.Text = ""
-UI.KeyInputBox.PlaceholderText = "Enter key..."
-UI.KeyInputBox.PlaceholderColor3 = ColorMuted
-UI.KeyInputBox.TextColor3 = ColorText
-UI.KeyInputBox.Font = Enum.Font.GothamSemibold
-UI.KeyInputBox.TextSize = 12
-UI.KeyInputBox.ClearTextOnFocus = false
-UI.KeyInputBox.Parent = KeyFrame
-Instance.new("UICorner", UI.KeyInputBox).CornerRadius = UDim.new(0, 8)
-UI.InputStroke = Instance.new("UIStroke", UI.KeyInputBox)
-UI.InputStroke.Color = ColorStroke
-
-UI.KeyStatusLbl = Instance.new("TextLabel")
-UI.KeyStatusLbl.Size = UDim2.new(1, -24, 0, 16)
-UI.KeyStatusLbl.Position = UDim2.new(0, 12, 0, 84)
-UI.KeyStatusLbl.BackgroundTransparency = 1
-UI.KeyStatusLbl.Text = "Enter valid key to unlock game hub"
-UI.KeyStatusLbl.TextColor3 = ColorMuted
-UI.KeyStatusLbl.Font = Enum.Font.GothamSemibold
-UI.KeyStatusLbl.TextSize = 10
-UI.KeyStatusLbl.TextXAlignment = Enum.TextXAlignment.Left
-UI.KeyStatusLbl.Parent = KeyFrame
-
-UI.VerifyBtn = Instance.new("TextButton")
-UI.VerifyBtn.Size = UDim2.new(0.62, -14, 0, 30)
-UI.VerifyBtn.Position = UDim2.new(0, 12, 1, -42)
-UI.VerifyBtn.BackgroundColor3 = ColorAccent
-UI.VerifyBtn.Text = "Verify Key"
-UI.VerifyBtn.TextColor3 = Color3.fromRGB(8, 12, 10)
-UI.VerifyBtn.Font = Enum.Font.GothamBold
-UI.VerifyBtn.TextSize = 11
-UI.VerifyBtn.Parent = KeyFrame
-Instance.new("UICorner", UI.VerifyBtn).CornerRadius = UDim.new(0, 7)
-
-UI.GetKeyBtn = Instance.new("TextButton")
-UI.GetKeyBtn.Size = UDim2.new(0.38, -14, 0, 30)
-UI.GetKeyBtn.Position = UDim2.new(0.62, 2, 1, -42)
-UI.GetKeyBtn.BackgroundColor3 = ColorCard
-UI.GetKeyBtn.Text = "Get Key"
-UI.GetKeyBtn.TextColor3 = ColorText
-UI.GetKeyBtn.Font = Enum.Font.GothamSemibold
-UI.GetKeyBtn.TextSize = 10
-UI.GetKeyBtn.Parent = KeyFrame
-Instance.new("UICorner", UI.GetKeyBtn).CornerRadius = UDim.new(0, 7)
-Instance.new("UIStroke", UI.GetKeyBtn).Color = ColorStroke
-
-UI.LoaderGui = Instance.new("ScreenGui")
-UI.LoaderGui.Name = RandomId(10)
-UI.LoaderGui.ResetOnSpawn = false
-UI.LoaderGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-UI.LoaderGui.Enabled = false
-UI.LoaderGui.Parent = ParentTarget
-
-UI.LoaderFrame = Instance.new("Frame")
-UI.LoaderFrame.Size = UDim2.new(0, 560, 0, 248)
-UI.LoaderFrame.Position = UDim2.new(0.5, -280, 0.5, -124)
-UI.LoaderFrame.BackgroundColor3 = ColorBg
-UI.LoaderFrame.BorderSizePixel = 0
-UI.LoaderFrame.Parent = UI.LoaderGui
-Instance.new("UICorner", UI.LoaderFrame).CornerRadius = UDim.new(0, 12)
-local LoaderStroke = Instance.new("UIStroke", UI.LoaderFrame)
-LoaderStroke.Color = ColorAccent
-LoaderStroke.Thickness = 1.5
-
-local TopBar = Instance.new("Frame")
-TopBar.Size = UDim2.new(1, 0, 0, 36)
-TopBar.BackgroundTransparency = 1
-TopBar.Parent = UI.LoaderFrame
-MakeDraggable(TopBar, UI.LoaderFrame)
-
-local loaderEmb = BuildCustomEmblem(TopBar, 22, ColorAccent, false)
-loaderEmb.Position = UDim2.new(0, 12, 0.5, -11)
-
-local LoaderTitle = Instance.new("TextLabel")
-LoaderTitle.Size = UDim2.new(0, 220, 1, 0)
-LoaderTitle.Position = UDim2.new(0, 40, 0, 0)
-LoaderTitle.BackgroundTransparency = 1
-LoaderTitle.Text = "Select Game Profile or Universal"
-LoaderTitle.TextColor3 = ColorText
-LoaderTitle.Font = Enum.Font.GothamBold
-LoaderTitle.TextSize = 11
-LoaderTitle.TextXAlignment = Enum.TextXAlignment.Left
-LoaderTitle.Parent = TopBar
-
-UI.LinkBtn = Instance.new("TextButton")
-UI.LinkBtn.Size = UDim2.new(0, 58, 0, 22)
-UI.LinkBtn.Position = UDim2.new(1, -116, 0.5, -11)
-UI.LinkBtn.BackgroundColor3 = ColorCard
-UI.LinkBtn.Text = "Invite"
-UI.LinkBtn.TextColor3 = ColorText
-UI.LinkBtn.Font = Enum.Font.GothamSemibold
-UI.LinkBtn.TextSize = 10
-UI.LinkBtn.Parent = TopBar
-Instance.new("UICorner", UI.LinkBtn).CornerRadius = UDim.new(0, 6)
-
-UI.HideBtn = Instance.new("TextButton")
-UI.HideBtn.Size = UDim2.new(0, 22, 0, 22)
-UI.HideBtn.Position = UDim2.new(1, -52, 0.5, -11)
-UI.HideBtn.BackgroundColor3 = ColorCard
-UI.HideBtn.Text = "-"
-UI.HideBtn.TextColor3 = ColorText
-UI.HideBtn.Font = Enum.Font.GothamBold
-UI.HideBtn.TextSize = 14
-UI.HideBtn.Parent = TopBar
-Instance.new("UICorner", UI.HideBtn).CornerRadius = UDim.new(0, 6)
-
-UI.ExitBtn = Instance.new("TextButton")
-UI.ExitBtn.Size = UDim2.new(0, 22, 0, 22)
-UI.ExitBtn.Position = UDim2.new(1, -26, 0.5, -11)
-UI.ExitBtn.BackgroundColor3 = ColorCard
-UI.ExitBtn.Text = "X"
-UI.ExitBtn.TextColor3 = ColorText
-UI.ExitBtn.Font = Enum.Font.GothamBold
-UI.ExitBtn.TextSize = 11
-UI.ExitBtn.Parent = TopBar
-Instance.new("UICorner", UI.ExitBtn).CornerRadius = UDim.new(0, 6)
-
-local LeftPanel = Instance.new("Frame")
-LeftPanel.Size = UDim2.new(0, 158, 1, -48)
-LeftPanel.Position = UDim2.new(0, 10, 0, 42)
-LeftPanel.BackgroundColor3 = ColorPanel
-LeftPanel.Parent = UI.LoaderFrame
-Instance.new("UICorner", LeftPanel).CornerRadius = UDim.new(0, 10)
-Instance.new("UIStroke", LeftPanel).Color = ColorStroke
-
-UI.PreviewImg = Instance.new("ImageLabel")
-UI.PreviewImg.Size = UDim2.new(1, -12, 0, 74)
-UI.PreviewImg.Position = UDim2.new(0, 6, 0, 6)
-UI.PreviewImg.BackgroundColor3 = ColorCard
-UI.PreviewImg.ScaleType = Enum.ScaleType.Crop
-UI.PreviewImg.Image = GameProfiles.SanDiegoRP.Image
-UI.PreviewImg.Parent = LeftPanel
-Instance.new("UICorner", UI.PreviewImg).CornerRadius = UDim.new(0, 7)
-
-UI.SlotLabel = Instance.new("TextLabel")
-UI.SlotLabel.Size = UDim2.new(1, -14, 0, 16)
-UI.SlotLabel.Position = UDim2.new(0, 8, 0, 84)
-UI.SlotLabel.BackgroundTransparency = 1
-UI.SlotLabel.Text = "San Diego RP"
-UI.SlotLabel.TextColor3 = ColorText
-UI.SlotLabel.Font = Enum.Font.GothamBold
-UI.SlotLabel.TextSize = 11
-UI.SlotLabel.TextXAlignment = Enum.TextXAlignment.Left
-UI.SlotLabel.Parent = LeftPanel
-
-UI.LoadBtn = Instance.new("TextButton")
-UI.LoadBtn.Size = UDim2.new(1, -16, 0, 28)
-UI.LoadBtn.Position = UDim2.new(0, 8, 1, -68)
-UI.LoadBtn.BackgroundColor3 = ColorAccent
-UI.LoadBtn.Text = "Launch Profile"
-UI.LoadBtn.TextColor3 = Color3.fromRGB(8, 12, 10)
-UI.LoadBtn.Font = Enum.Font.GothamBold
-UI.LoadBtn.TextSize = 11
-UI.LoadBtn.Parent = LeftPanel
-Instance.new("UICorner", UI.LoadBtn).CornerRadius = UDim.new(0, 6)
-
-UI.CopyLoaderBtn = Instance.new("TextButton")
-UI.CopyLoaderBtn.Size = UDim2.new(0.5, -10, 0, 24)
-UI.CopyLoaderBtn.Position = UDim2.new(0, 8, 1, -34)
-UI.CopyLoaderBtn.BackgroundColor3 = ColorCard
-UI.CopyLoaderBtn.Text = "Copy Loader"
-UI.CopyLoaderBtn.TextColor3 = ColorText
-UI.CopyLoaderBtn.Font = Enum.Font.GothamSemibold
-UI.CopyLoaderBtn.TextSize = 9
-UI.CopyLoaderBtn.Parent = LeftPanel
-Instance.new("UICorner", UI.CopyLoaderBtn).CornerRadius = UDim.new(0, 5)
-
-UI.CopyUrlBtn = Instance.new("TextButton")
-UI.CopyUrlBtn.Size = UDim2.new(0.5, -10, 0, 24)
-UI.CopyUrlBtn.Position = UDim2.new(0.5, 2, 1, -34)
-UI.CopyUrlBtn.BackgroundColor3 = ColorCard
-UI.CopyUrlBtn.Text = "Copy Repo"
-UI.CopyUrlBtn.TextColor3 = ColorText
-UI.CopyUrlBtn.Font = Enum.Font.GothamSemibold
-UI.CopyUrlBtn.TextSize = 9
-UI.CopyUrlBtn.Parent = LeftPanel
-Instance.new("UICorner", UI.CopyUrlBtn).CornerRadius = UDim.new(0, 5)
-
-UI.CardsContainer = Instance.new("ScrollingFrame")
-UI.CardsContainer.Size = UDim2.new(1, -182, 1, -48)
-UI.CardsContainer.Position = UDim2.new(0, 174, 0, 42)
-UI.CardsContainer.BackgroundTransparency = 1
-UI.CardsContainer.ScrollBarThickness = 2
-UI.CardsContainer.AutomaticCanvasSize = Enum.AutomaticSize.X
-UI.CardsContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
-UI.CardsContainer.Parent = UI.LoaderFrame
-
-local CardsLayout = Instance.new("UIListLayout", UI.CardsContainer)
-CardsLayout.FillDirection = Enum.FillDirection.Horizontal
-CardsLayout.Padding = UDim.new(0, 8)
-CardsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-
-UI.ObsidianGui = Instance.new("ScreenGui")
-UI.ObsidianGui.Name = RandomId(10)
-UI.ObsidianGui.ResetOnSpawn = false
-UI.ObsidianGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-UI.ObsidianGui.Enabled = false
-UI.ObsidianGui.Parent = ParentTarget
-
-UI.StatsHudFrame = Instance.new("Frame")
-UI.StatsHudFrame.Size = UDim2.new(0, 176, 0, 22)
-UI.StatsHudFrame.Position = UDim2.new(0, 10, 1, -30)
-UI.StatsHudFrame.BackgroundColor3 = State.CurrentTheme.Sidebar
-UI.StatsHudFrame.BackgroundTransparency = 0.12
-UI.StatsHudFrame.Visible = SafetyConfig.ShowStatsHud
-UI.StatsHudFrame.Parent = UI.ObsidianGui
-Instance.new("UICorner", UI.StatsHudFrame).CornerRadius = UDim.new(0, 6)
-UI.StatsStroke = Instance.new("UIStroke", UI.StatsHudFrame)
-UI.StatsStroke.Color = State.CurrentTheme.Accent
-UI.StatsStroke.Thickness = 1.1
-
-UI.StatsHudLabel = Instance.new("TextLabel")
-UI.StatsHudLabel.Size = UDim2.new(1, -8, 1, 0)
-UI.StatsHudLabel.Position = UDim2.new(0, 4, 0, 0)
-UI.StatsHudLabel.BackgroundTransparency = 1
-UI.StatsHudLabel.Text = "San Diego RP | FPS:60 | 45ms"
-UI.StatsHudLabel.TextColor3 = ColorText
-UI.StatsHudLabel.Font = Enum.Font.Code
-UI.StatsHudLabel.TextSize = 9
-UI.StatsHudLabel.Parent = UI.StatsHudFrame
-
-UI.TargetHudFrame = Instance.new("Frame")
-UI.TargetHudFrame.Size = UDim2.new(0, 224, 0, 24)
-UI.TargetHudFrame.Position = UDim2.new(0.5, -112, 0, 12)
-UI.TargetHudFrame.BackgroundColor3 = State.CurrentTheme.Sidebar
-UI.TargetHudFrame.BackgroundTransparency = 0.1
-UI.TargetHudFrame.Visible = false
-UI.TargetHudFrame.Parent = UI.ObsidianGui
-Instance.new("UICorner", UI.TargetHudFrame).CornerRadius = UDim.new(1, 0)
-UI.TargetHudStroke = Instance.new("UIStroke", UI.TargetHudFrame)
-UI.TargetHudStroke.Color = Color3.fromRGB(244, 63, 94)
-UI.TargetHudStroke.Thickness = 1.3
-
-UI.TargetHudLabel = Instance.new("TextLabel")
-UI.TargetHudLabel.Size = UDim2.new(1, -12, 1, 0)
-UI.TargetHudLabel.Position = UDim2.new(0, 6, 0, 0)
-UI.TargetHudLabel.BackgroundTransparency = 1
-UI.TargetHudLabel.Text = "LOCK: None"
-UI.TargetHudLabel.TextColor3 = ColorText
-UI.TargetHudLabel.Font = Enum.Font.GothamBold
-UI.TargetHudLabel.TextSize = 10
-UI.TargetHudLabel.Parent = UI.TargetHudFrame
-
-UI.AimHoldBtn = Instance.new("TextButton")
-UI.AimHoldBtn.Size = UDim2.new(0, AimConfig.AimBtnSize, 0, AimConfig.AimBtnSize)
-UI.AimHoldBtn.Position = UDim2.new(
-	AimConfig.AimBtnPos[1] or 0.82,
-	AimConfig.AimBtnPos[2] or -33,
-	AimConfig.AimBtnPos[3] or 0.55,
-	AimConfig.AimBtnPos[4] or -33
-)
-UI.AimHoldBtn.BackgroundColor3 = State.CurrentTheme.Card
-UI.AimHoldBtn.BackgroundTransparency = 0.12
-UI.AimHoldBtn.Text = "AIM"
-UI.AimHoldBtn.TextColor3 = ColorText
-UI.AimHoldBtn.Font = Enum.Font.GothamBold
-UI.AimHoldBtn.TextSize = 13
-UI.AimHoldBtn.Visible = AimConfig.Enabled
-UI.AimHoldBtn.AutoButtonColor = false
-UI.AimHoldBtn.Active = true
-UI.AimHoldBtn.Parent = UI.ObsidianGui
-Instance.new("UICorner", UI.AimHoldBtn).CornerRadius = UDim.new(1, 0)
-UI.AimBtnStroke = Instance.new("UIStroke", UI.AimHoldBtn)
-UI.AimBtnStroke.Color = State.CurrentTheme.Accent
-UI.AimBtnStroke.Thickness = 2
-
-local function SyncAimButtonVisuals()
-	if AimConfig.EditAimBtn then
-		UI.AimHoldBtn.Text = "DRAG"
-		UI.AimHoldBtn.BackgroundColor3 = State.CurrentTheme.Card
-		UI.AimHoldBtn.TextColor3 = ColorText
+	if not plr or not part then
+		V15.LastAimPos = nil
 		return
 	end
-	local active = IsAimActive()
-	UI.AimHoldBtn.Text = (AimConfig.ButtonMode == "Toggle") and (active and "ON" or "AIM") or "AIM"
-	UI.AimHoldBtn.BackgroundColor3 = active and State.CurrentTheme.Accent or State.CurrentTheme.Card
-	UI.AimHoldBtn.TextColor3 = active and Color3.fromRGB(10, 12, 16) or ColorText
-end
 
-local function StopHoldingAim()
-	State.ActiveAimInput = nil
-	AimConfig.HoldingAim = false
-	if AimConfig.ButtonMode == "Hold" then
-		State.LockedPlayer = nil
-		State.LockedPart = nil
-		State.LockedPredictedPos = nil
+	local aimPos = GetPredictedWorldPos(plr, part, Config.PredictionLead, dt)
+	if not aimPos then return end
+
+	local camCF = Camera.CFrame
+	if Config.AntiRecoil > 0 and V15.LastCamLook then
+		local drift = camCF.LookVector - V15.LastCamLook
+		if drift.Magnitude > 0.0005 then
+			aimPos = aimPos - (drift * (Config.AntiRecoil * 12))
+		end
 	end
-	SyncAimButtonVisuals()
+
+	if Config.MicroJitter > 0 then
+		aimPos = aimPos + Vector3.new(
+			(math.random() - 0.5) * Config.MicroJitter,
+			(math.random() - 0.5) * Config.MicroJitter,
+			(math.random() - 0.5) * Config.MicroJitter
+		)
+	end
+
+	V15.LastAimPos = aimPos
+	local desiredCF = CFrame.lookAt(camCF.Position, aimPos)
+	local alpha = math.clamp(1 - math.pow(1 - math.clamp(Config.Smoothness, 0.03, 0.92), dt * 60), 0.01, 0.92)
+
+	if Config.SafeMode then
+		local dot = math.clamp(camCF.LookVector:Dot(desiredCF.LookVector), -1, 1)
+		local deg = math.deg(math.acos(dot))
+		local maxDeg = Config.MaxTurnDegPerSec * dt
+		if deg > maxDeg and deg > 0.001 then
+			alpha = math.min(alpha, maxDeg / deg)
+		end
+	end
+
+	local nextCF = camCF:Lerp(desiredCF, alpha)
+	Camera.CFrame = nextCF
+	V15.LastCamLook = nextCF.LookVector
+end
+-- Part 9: Mobile TriggerBot Engine
+local function FireTouchOnce()
+	local vp = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+	local tx = vp.X * (Config.FireBtnPos[1] or 0.82)
+	local ty = vp.Y * (Config.FireBtnPos[2] or 0.74)
+	local tapped = false
+
+	if Config.TriggerMobileTap then
+		pcall(function()
+			local vim = game:GetService("VirtualInputManager")
+			vim:SendMouseButtonEvent(tx, ty, 0, true, game, 1)
+			task.delay(0.02, function()
+				pcall(function()
+					vim:SendMouseButtonEvent(tx, ty, 0, false, game, 1)
+				end)
+			end)
+			tapped = true
+		end)
+	end
+
+	if not tapped and typeof(mouse1click) == "function" then
+		pcall(mouse1click)
+	end
 end
 
-MakeDraggable(UI.AimHoldBtn, UI.AimHoldBtn, function()
-	return AimConfig.EditAimBtn
-end, function(finalPos)
-	AimConfig.AimBtnPos = {finalPos.X.Scale, finalPos.X.Offset, finalPos.Y.Scale, finalPos.Y.Offset}
-	SaveConfigNow()
-end)
+local function StepTriggerBot()
+	if not Config.TriggerEnabled or V15.DraggingControl then
+		V15.TriggerEnterMs = nil
+		return
+	end
+	if Config.BlockWhileMenuOpen and V15.MenuOpen then
+		V15.TriggerEnterMs = nil
+		return
+	end
+	if Config.TriggerMode == "WhileAiming" and not IsAiming() then
+		V15.TriggerEnterMs = nil
+		return
+	end
+	if Config.TriggerRequireTool then
+		local char = LocalPlayer.Character
+		if not char or not char:FindFirstChildOfClass("Tool") then
+			V15.TriggerEnterMs = nil
+			return
+		end
+	end
 
-UI.AimHoldBtn.InputBegan:Connect(function(input)
-	if AimConfig.EditAimBtn then return end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		if AimConfig.ButtonMode == "Toggle" then
-			State.ToggleActive = not State.ToggleActive
-			if not State.ToggleActive then
-				State.LockedPlayer = nil
-				State.LockedPart = nil
-				State.LockedPredictedPos = nil
-			end
-			SyncAimButtonVisuals()
-		elseif State.ActiveAimInput == nil then
-			State.ActiveAimInput = input
-			AimConfig.HoldingAim = true
-			SyncAimButtonVisuals()
-			input:GetPropertyChangedSignal("UserInputState"):Connect(function()
-				if input == State.ActiveAimInput and (input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel) then
-					StopHoldingAim()
+	Camera = Workspace.CurrentCamera
+	if not Camera then return end
+	local center = Vector2.new(Camera.ViewportSize.X * 0.5, Camera.ViewportSize.Y * 0.5)
+	local hasHit = false
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if IsValidTarget(plr, Config.WallCheck, false) then
+			local p = GetParts(plr)
+			if p then
+				local dist = (p.Root.Position - Camera.CFrame.Position).Magnitude
+				if dist <= Config.TriggerMaxDist then
+					local scaledRadius = Config.TriggerBasePx + math.clamp(150 / math.max(dist, 15), 0, 14)
+					for _, part in ipairs({p.Head, p.Upper, p.Root}) do
+						if part then
+							local sp, onScreen = Camera:WorldToViewportPoint(part.Position)
+							if onScreen and sp.Z > 0 then
+								if (Vector2.new(sp.X, sp.Y) - center).Magnitude <= scaledRadius then
+									hasHit = true
+									break
+								end
+							end
+						end
+					end
 				end
-			end)
-		end
-	end
-end)
-
-UI.AimHoldBtn.InputEnded:Connect(function(input)
-	if input == State.ActiveAimInput then StopHoldingAim() end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-	if input == State.ActiveAimInput then StopHoldingAim() end
-end)
-UI.ObsMain = Instance.new("Frame")
-UI.ObsMain.Size = UDim2.new(0, 554, 0, 282)
-UI.ObsMain.Position = UDim2.new(0.5, -277, 0.5, -141)
-UI.ObsMain.BackgroundColor3 = State.CurrentTheme.Bg
-UI.ObsMain.BorderSizePixel = 0
-UI.ObsMain.Parent = UI.ObsidianGui
-Instance.new("UICorner", UI.ObsMain).CornerRadius = UDim.new(0, 10)
-UI.ObsStroke = Instance.new("UIStroke", UI.ObsMain)
-UI.ObsStroke.Color = State.CurrentTheme.Accent
-UI.ObsStroke.Thickness = 1.5
-
-UI.ObsTop = Instance.new("Frame")
-UI.ObsTop.Size = UDim2.new(1, 0, 0, 34)
-UI.ObsTop.BackgroundColor3 = State.CurrentTheme.Sidebar
-UI.ObsTop.BorderSizePixel = 0
-UI.ObsTop.Parent = UI.ObsMain
-Instance.new("UICorner", UI.ObsTop).CornerRadius = UDim.new(0, 10)
-MakeDraggable(UI.ObsTop, UI.ObsMain)
-
-local obsHeaderEmb, obsHeadS1, obsHeadS2, obsHeadCore = BuildCustomEmblem(UI.ObsTop, 22, State.CurrentTheme.Accent, false)
-obsHeaderEmb.Position = UDim2.new(0, 10, 0.5, -11)
-
-UI.HeaderTitleLbl = Instance.new("TextLabel")
-UI.HeaderTitleLbl.Size = UDim2.new(0, 210, 1, 0)
-UI.HeaderTitleLbl.Position = UDim2.new(0, 38, 0, 0)
-UI.HeaderTitleLbl.BackgroundTransparency = 1
-UI.HeaderTitleLbl.Text = "San Diego RP"
-UI.HeaderTitleLbl.TextColor3 = ColorText
-UI.HeaderTitleLbl.Font = Enum.Font.GothamBold
-UI.HeaderTitleLbl.TextSize = 11
-UI.HeaderTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
-UI.HeaderTitleLbl.Parent = UI.ObsTop
-
-UI.HeaderBadge = Instance.new("Frame")
-UI.HeaderBadge.Size = UDim2.new(0, 82, 0, 18)
-UI.HeaderBadge.Position = UDim2.new(1, -142, 0.5, -9)
-UI.HeaderBadge.BackgroundColor3 = State.CurrentTheme.Card
-UI.HeaderBadge.Parent = UI.ObsTop
-Instance.new("UICorner", UI.HeaderBadge).CornerRadius = UDim.new(1, 0)
-
-UI.HeaderBadgeLbl = Instance.new("TextLabel")
-UI.HeaderBadgeLbl.Size = UDim2.new(1, 0, 1, 0)
-UI.HeaderBadgeLbl.BackgroundTransparency = 1
-UI.HeaderBadgeLbl.Text = "RP MODE"
-UI.HeaderBadgeLbl.TextColor3 = State.CurrentTheme.Accent
-UI.HeaderBadgeLbl.Font = Enum.Font.GothamBold
-UI.HeaderBadgeLbl.TextSize = 9
-UI.HeaderBadgeLbl.Parent = UI.HeaderBadge
-
-UI.ObsMin = Instance.new("TextButton")
-UI.ObsMin.Size = UDim2.new(0, 22, 0, 22)
-UI.ObsMin.Position = UDim2.new(1, -52, 0.5, -11)
-UI.ObsMin.BackgroundColor3 = State.CurrentTheme.Card
-UI.ObsMin.Text = "-"
-UI.ObsMin.TextColor3 = ColorText
-UI.ObsMin.Font = Enum.Font.GothamBold
-UI.ObsMin.TextSize = 13
-UI.ObsMin.Parent = UI.ObsTop
-Instance.new("UICorner", UI.ObsMin).CornerRadius = UDim.new(0, 5)
-
-UI.ObsClose = Instance.new("TextButton")
-UI.ObsClose.Size = UDim2.new(0, 22, 0, 22)
-UI.ObsClose.Position = UDim2.new(1, -26, 0.5, -11)
-UI.ObsClose.BackgroundColor3 = State.CurrentTheme.Card
-UI.ObsClose.Text = "X"
-UI.ObsClose.TextColor3 = ColorText
-UI.ObsClose.Font = Enum.Font.GothamBold
-UI.ObsClose.TextSize = 11
-UI.ObsClose.Parent = UI.ObsTop
-Instance.new("UICorner", UI.ObsClose).CornerRadius = UDim.new(0, 5)
-
-UI.ObsBubble = Instance.new("TextButton")
-UI.ObsBubble.Size = UDim2.new(0, 44, 0, 44)
-UI.ObsBubble.Position = UDim2.new(0, 14, 0.5, -22)
-UI.ObsBubble.BackgroundColor3 = State.CurrentTheme.Sidebar
-UI.ObsBubble.Text = ""
-UI.ObsBubble.Visible = false
-UI.ObsBubble.Parent = UI.ObsidianGui
-Instance.new("UICorner", UI.ObsBubble).CornerRadius = UDim.new(1, 0)
-UI.BubbleStroke = Instance.new("UIStroke", UI.ObsBubble)
-UI.BubbleStroke.Color = State.CurrentTheme.Accent
-UI.BubbleStroke.Thickness = 1.6
-MakeDraggable(UI.ObsBubble, UI.ObsBubble)
-
-local bubbleEmb, bubS1, bubS2, bubCore = BuildCustomEmblem(UI.ObsBubble, 28, State.CurrentTheme.Accent, true)
-bubbleEmb.Position = UDim2.new(0.5, -14, 0.5, -14)
-
-UI.ObsNav = Instance.new("Frame")
-UI.ObsNav.Size = UDim2.new(0, 128, 1, -44)
-UI.ObsNav.Position = UDim2.new(0, 8, 0, 39)
-UI.ObsNav.BackgroundColor3 = State.CurrentTheme.Sidebar
-UI.ObsNav.Parent = UI.ObsMain
-Instance.new("UICorner", UI.ObsNav).CornerRadius = UDim.new(0, 8)
-UI.NavStroke = Instance.new("UIStroke", UI.ObsNav)
-UI.NavStroke.Color = State.CurrentTheme.Border
-
-UI.ObsContent = Instance.new("ScrollingFrame")
-UI.ObsContent.Size = UDim2.new(1, -148, 1, -44)
-UI.ObsContent.Position = UDim2.new(0, 142, 0, 39)
-UI.ObsContent.BackgroundColor3 = State.CurrentTheme.Sidebar
-UI.ObsContent.ScrollBarThickness = 3
-UI.ObsContent.AutomaticCanvasSize = Enum.AutomaticSize.Y
-UI.ObsContent.CanvasSize = UDim2.new(0, 0, 0, 0)
-UI.ObsContent.Parent = UI.ObsMain
-Instance.new("UICorner", UI.ObsContent).CornerRadius = UDim.new(0, 8)
-UI.ContentStroke = Instance.new("UIStroke", UI.ObsContent)
-UI.ContentStroke.Color = State.CurrentTheme.Border
-
-local ContentList = Instance.new("UIListLayout", UI.ObsContent)
-ContentList.Padding = UDim.new(0, 6)
-local ContentPad = Instance.new("UIPadding", UI.ObsContent)
-ContentPad.PaddingTop = UDim.new(0, 8)
-ContentPad.PaddingBottom = UDim.new(0, 8)
-ContentPad.PaddingLeft = UDim.new(0, 8)
-ContentPad.PaddingRight = UDim.new(0, 8)
-
-local navButtons = {}
-local SelectTab
-
-local function PanicResetAll()
-	AimConfig.Enabled = false
-	State.ToggleActive = false
-	StopHoldingAim()
-	UI.AimHoldBtn.Visible = false
-	TriggerConfig.Enabled = false
-	ReleaseTriggerHold()
-	EspConfig.Boxes = false
-	EspConfig.Names = false
-	EspConfig.Distance = false
-	EspConfig.Health = false
-	EspConfig.Skeleton = false
-	EspConfig.Tracers = false
-	EspConfig.HeadDot = false
-	EspConfig.WantedOnly = false
-	HideAllEsp()
-end
-
-LocalPlayer.OnTeleport:Connect(function()
-	SaveConfigNow()
-	if SafetyConfig.AutoCleanOnTeleport then
-		PanicResetAll()
-		if afkConn then afkConn:Disconnect() afkConn = nil end
-	end
-end)
-
-local function SyncGameHeaderLabels()
-	local prof = GameProfiles[State.ActiveGameId] or GameProfiles.Universal
-	UI.HeaderTitleLbl.Text = prof.Label
-	UI.HeaderBadgeLbl.Text = prof.Badge
-	UI.HeaderBadgeLbl.TextColor3 = State.CurrentTheme.Accent
-end
-
-local function ApplyUiCompactness(compact)
-	SafetyConfig.CompactUi = compact
-	if compact then
-		UI.ObsMain.Size = UDim2.new(0, 488, 0, 236)
-		UI.ObsMain.Position = UDim2.new(0.5, -244, 0.5, -118)
-	else
-		UI.ObsMain.Size = UDim2.new(0, 554, 0, 282)
-		UI.ObsMain.Position = UDim2.new(0.5, -277, 0.5, -141)
-	end
-end
-
-local function ApplyTheme(theme)
-	State.CurrentTheme = theme
-	UI.ObsMain.BackgroundColor3 = theme.Bg
-	UI.ObsStroke.Color = theme.Accent
-	UI.ObsTop.BackgroundColor3 = theme.Sidebar
-	UI.ObsMin.BackgroundColor3 = theme.Card
-	UI.ObsClose.BackgroundColor3 = theme.Card
-	UI.HeaderBadge.BackgroundColor3 = theme.Card
-	UI.ObsBubble.BackgroundColor3 = theme.Sidebar
-	UI.BubbleStroke.Color = theme.Accent
-	UI.ObsNav.BackgroundColor3 = theme.Sidebar
-	UI.NavStroke.Color = theme.Border
-	UI.ObsContent.BackgroundColor3 = theme.Sidebar
-	UI.ContentStroke.Color = theme.Border
-	UI.StatsHudFrame.BackgroundColor3 = theme.Sidebar
-	UI.StatsStroke.Color = theme.Accent
-	obsHeadS1.Color = theme.Accent
-	obsHeadS2.Color = theme.Accent
-	obsHeadCore.BackgroundColor3 = theme.Accent
-	bubS1.Color = theme.Accent
-	bubS2.Color = theme.Accent
-	bubCore.BackgroundColor3 = theme.Accent
-	UI.AimBtnStroke.Color = theme.Accent
-	SyncAimButtonVisuals()
-	SyncGameHeaderLabels()
-	for i, b in ipairs(navButtons) do
-		b.BackgroundColor3 = (i == State.ActiveTabIndex) and theme.Accent or theme.Card
-	end
-	if SelectTab then SelectTab(State.ActiveTabIndex) end
-end
-
-local function ClearContent()
-	for _, child in ipairs(UI.ObsContent:GetChildren()) do
-		if child:IsA("Frame") then child:Destroy() end
-	end
-end
-
-local function AddSectionBanner(titleText)
-	local banner = Instance.new("Frame")
-	banner.Size = UDim2.new(1, 0, 0, 20)
-	banner.BackgroundColor3 = State.CurrentTheme.Bg
-	banner.Parent = UI.ObsContent
-	Instance.new("UICorner", banner).CornerRadius = UDim.new(0, 5)
-	Instance.new("UIStroke", banner).Color = State.CurrentTheme.Border
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(1, -12, 1, 0)
-	lbl.Position = UDim2.new(0, 6, 0, 0)
-	lbl.BackgroundTransparency = 1
-	lbl.Text = titleText
-	lbl.TextColor3 = State.CurrentTheme.Accent
-	lbl.Font = Enum.Font.GothamBold
-	lbl.TextSize = 9
-	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.Parent = banner
-end
-
-local function AddToggle(labelText, initialState, onToggle)
-	local state = initialState or false
-	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 30)
-	row.BackgroundColor3 = State.CurrentTheme.Card
-	row.Parent = UI.ObsContent
-	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(0.72, -8, 1, 0)
-	lbl.Position = UDim2.new(0, 8, 0, 0)
-	lbl.BackgroundTransparency = 1
-	lbl.Text = labelText
-	lbl.TextColor3 = ColorText
-	lbl.Font = Enum.Font.GothamSemibold
-	lbl.TextSize = 10
-	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.Parent = row
-	local pill = Instance.new("TextButton")
-	pill.Size = UDim2.new(0, 38, 0, 20)
-	pill.Position = UDim2.new(1, -46, 0.5, -10)
-	pill.BackgroundColor3 = state and State.CurrentTheme.Accent or Color3.fromRGB(45, 50, 64)
-	pill.Text = state and "ON" or "OFF"
-	pill.TextColor3 = ColorText
-	pill.Font = Enum.Font.GothamBold
-	pill.TextSize = 9
-	pill.Parent = row
-	Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
-	pill.MouseButton1Click:Connect(function()
-		state = not state
-		pill.BackgroundColor3 = state and State.CurrentTheme.Accent or Color3.fromRGB(45, 50, 64)
-		pill.Text = state and "ON" or "OFF"
-		if onToggle then onToggle(state) end
-		SaveConfigNow()
-	end)
-end
-
-local function AddCycleAction(labelText, list, currentVal, onCycle)
-	local idx = 1
-	for i, v in ipairs(list) do
-		if v == currentVal then idx = i break end
-	end
-	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 30)
-	row.BackgroundColor3 = State.CurrentTheme.Card
-	row.Parent = UI.ObsContent
-	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(0.56, -8, 1, 0)
-	lbl.Position = UDim2.new(0, 8, 0, 0)
-	lbl.BackgroundTransparency = 1
-	lbl.Text = labelText
-	lbl.TextColor3 = ColorText
-	lbl.Font = Enum.Font.GothamSemibold
-	lbl.TextSize = 10
-	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.Parent = row
-	local actBtn = Instance.new("TextButton")
-	actBtn.Size = UDim2.new(0, 118, 0, 20)
-	actBtn.Position = UDim2.new(1, -126, 0.5, -10)
-	actBtn.BackgroundColor3 = State.CurrentTheme.Accent
-	actBtn.Text = tostring(list[idx])
-	actBtn.TextColor3 = ColorText
-	actBtn.Font = Enum.Font.GothamBold
-	actBtn.TextSize = 9
-	actBtn.Parent = row
-	Instance.new("UICorner", actBtn).CornerRadius = UDim.new(0, 5)
-	actBtn.MouseButton1Click:Connect(function()
-		idx = (idx % #list) + 1
-		local chosen = list[idx]
-		actBtn.Text = tostring(chosen)
-		if onCycle then onCycle(chosen) end
-		SaveConfigNow()
-	end)
-end
-
-local function AddAction(labelText, btnText, onClick)
-	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 30)
-	row.BackgroundColor3 = State.CurrentTheme.Card
-	row.Parent = UI.ObsContent
-	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(0.56, -8, 1, 0)
-	lbl.Position = UDim2.new(0, 8, 0, 0)
-	lbl.BackgroundTransparency = 1
-	lbl.Text = labelText
-	lbl.TextColor3 = ColorText
-	lbl.Font = Enum.Font.GothamSemibold
-	lbl.TextSize = 10
-	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.Parent = row
-	local actBtn = Instance.new("TextButton")
-	actBtn.Size = UDim2.new(0, 118, 0, 20)
-	actBtn.Position = UDim2.new(1, -126, 0.5, -10)
-	actBtn.BackgroundColor3 = State.CurrentTheme.Accent
-	actBtn.Text = btnText
-	actBtn.TextColor3 = ColorText
-	actBtn.Font = Enum.Font.GothamBold
-	actBtn.TextSize = 9
-	actBtn.Parent = row
-	Instance.new("UICorner", actBtn).CornerRadius = UDim.new(0, 5)
-	actBtn.MouseButton1Click:Connect(function()
-		if onClick then onClick(actBtn) end
-		SaveConfigNow()
-	end)
-end
-
-local function AddStepper(labelText, defaultVal, step, minVal, maxVal, isFloat, onChange)
-	local val = defaultVal
-	local function fmt(n)
-		return isFloat and string.format("%.2f", n) or tostring(n)
-	end
-	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 30)
-	row.BackgroundColor3 = State.CurrentTheme.Card
-	row.Parent = UI.ObsContent
-	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(0.58, -8, 1, 0)
-	lbl.Position = UDim2.new(0, 8, 0, 0)
-	lbl.BackgroundTransparency = 1
-	lbl.Text = labelText .. ": " .. fmt(val)
-	lbl.TextColor3 = ColorText
-	lbl.Font = Enum.Font.GothamSemibold
-	lbl.TextSize = 10
-	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.Parent = row
-	local minusBtn = Instance.new("TextButton")
-	minusBtn.Size = UDim2.new(0, 24, 0, 20)
-	minusBtn.Position = UDim2.new(1, -56, 0.5, -10)
-	minusBtn.BackgroundColor3 = Color3.fromRGB(40, 45, 58)
-	minusBtn.Text = "-"
-	minusBtn.TextColor3 = ColorText
-	minusBtn.Font = Enum.Font.GothamBold
-	minusBtn.TextSize = 12
-	minusBtn.Parent = row
-	Instance.new("UICorner", minusBtn).CornerRadius = UDim.new(0, 5)
-	local plusBtn = Instance.new("TextButton")
-	plusBtn.Size = UDim2.new(0, 24, 0, 20)
-	plusBtn.Position = UDim2.new(1, -28, 0.5, -10)
-	plusBtn.BackgroundColor3 = State.CurrentTheme.Accent
-	plusBtn.Text = "+"
-	plusBtn.TextColor3 = ColorText
-	plusBtn.Font = Enum.Font.GothamBold
-	plusBtn.TextSize = 12
-	plusBtn.Parent = row
-	Instance.new("UICorner", plusBtn).CornerRadius = UDim.new(0, 5)
-	local function UpdateVal(newVal)
-		val = math.clamp(newVal, minVal, maxVal)
-		lbl.Text = labelText .. ": " .. fmt(val)
-		if onChange then onChange(val) end
-		SaveConfigNow()
-	end
-	minusBtn.MouseButton1Click:Connect(function() UpdateVal(val - step) end)
-	plusBtn.MouseButton1Click:Connect(function() UpdateVal(val + step) end)
-end
-
-local Tabs = {
-	{
-		Name = "Aimbot",
-		Build = function()
-			AddSectionBanner("AIMBOT ENGINE & TARGET FOCUS")
-			AddToggle("Aimbot Master", AimConfig.Enabled, function(v)
-				AimConfig.Enabled = v
-				State.ToggleActive = false
-				StopHoldingAim()
-				UI.AimHoldBtn.Visible = v or AimConfig.EditAimBtn
-			end)
-			AddCycleAction("AIM Button Mode", {"Hold", "Toggle"}, AimConfig.ButtonMode, function(v)
-				AimConfig.ButtonMode = v
-				State.ToggleActive = false
-				StopHoldingAim()
-			end)
-			AddCycleAction("Target Bone", AimPartCycle, AimConfig.AimPart, function(v)
-				AimConfig.AimPart = v
-				State.LockedPart = nil
-			end)
-			AddCycleAction("Target Priority", PriorityCycle, AimConfig.PriorityMode, function(v)
-				AimConfig.PriorityMode = v
-				State.LockedPlayer = nil
-			end)
-			AddCycleAction("Lock Behavior", LockBehaviorCycle, AimConfig.LockBehavior, function(v)
-				AimConfig.LockBehavior = v
-				State.LockedPlayer = nil
-			end)
-			AddCycleAction("Smoothing Curve", SmoothModeCycle, AimConfig.SmoothingMode, function(v)
-				AimConfig.SmoothingMode = v
-			end)
-			AddStepper("Smoothness", AimConfig.Smoothness, 0.04, 0.10, 1.00, true, function(v) AimConfig.Smoothness = v end)
-			AddStepper("Anti-Jitter Deadzone", AimConfig.DeadzonePx, 0.5, 0.0, 10.0, true, function(v) AimConfig.DeadzonePx = v end)
-			AddStepper("Strict FOV Radius (px)", AimConfig.FovRadius, 15, 40, 380, false, function(v) AimConfig.FovRadius = v end)
-			AddStepper("Max Lock Distance (st)", AimConfig.MaxLockStuds, 50, 50, 1500, false, function(v) AimConfig.MaxLockStuds = v end)
-			AddStepper("Switch Delay (ms)", AimConfig.SwitchDelayMs, 25, 0, 400, false, function(v) AimConfig.SwitchDelayMs = v end)
-			AddAction("Drop / Retarget Lock", "New Target", function(btn)
-				State.LockedPlayer = nil
-				State.LockedPart = nil
-				State.LockedPredictedPos = nil
-				AcquireTarget(true)
-				btn.Text = "Refreshed!"
-				task.delay(0.6, function() if btn then btn.Text = "New Target" end end)
-			end)
-			AddSectionBanner("VELOCITY & DROP PREDICTION")
-			AddToggle("Velocity Prediction", AimConfig.PredictionEnabled, function(v)
-				AimConfig.PredictionEnabled = v
-				if not v then State.LockedPredictedPos = State.LockedPart and State.LockedPart.Position or nil end
-			end)
-			AddToggle("Ping Compensation", AimConfig.PingCompensation, function(v) AimConfig.PingCompensation = v end)
-			AddStepper("Lead Time (s)", AimConfig.PredictionLead, 0.02, 0.00, 0.35, true, function(v) AimConfig.PredictionLead = v end)
-			AddStepper("Bullet Drop (0=Off)", AimConfig.DropCompensation, 0.05, 0.00, 0.50, true, function(v) AimConfig.DropCompensation = v end)
-			AddSectionBanner("VISUALS & FILTERS")
-			AddToggle("Show FOV Circle", AimConfig.ShowFovCircle, function(v) AimConfig.ShowFovCircle = v end)
-			AddToggle("Target Snapline", AimConfig.ShowSnapline, function(v) AimConfig.ShowSnapline = v end)
-			AddToggle("Predicted Hit Dot", AimConfig.ShowPredDot, function(v) AimConfig.ShowPredDot = v end)
-			AddToggle("Target Info Pill HUD", AimConfig.ShowTargetHud, function(v) AimConfig.ShowTargetHud = v end)
-			AddToggle("Aim In Vehicles", AimConfig.VehicleAim, function(v) AimConfig.VehicleAim = v end)
-			AddToggle("Sticky Lock (In FOV)", AimConfig.StickyTarget, function(v)
-				AimConfig.StickyTarget = v
-				if not v then State.LockedPlayer = nil end
-			end)
-			AddToggle("Alive Check", AimConfig.AliveCheck, function(v) AimConfig.AliveCheck = v end)
-			AddToggle("Team Check", AimConfig.TeamCheck, function(v) AimConfig.TeamCheck = v end)
-			AddToggle("Wall Check", AimConfig.WallCheck, function(v) AimConfig.WallCheck = v end)
-		end
-	},
-	{
-		Name = "TriggerBot",
-		Build = function()
-			AddSectionBanner("MOBILE & UNIVERSAL TRIGGERBOT")
-			AddToggle("TriggerBot Master", TriggerConfig.Enabled, function(v)
-				TriggerConfig.Enabled = v
-				if not v then ReleaseTriggerHold() end
-			end)
-			AddToggle("Mobile Touch Tap Fire", TriggerConfig.MobileTouchFire, function(v) TriggerConfig.MobileTouchFire = v end)
-			AddCycleAction("Activation Mode", TriggerModeCycle, TriggerConfig.Mode, function(v)
-				TriggerConfig.Mode = v
-				ReleaseTriggerHold()
-			end)
-			AddCycleAction("Fire Pattern", TriggerFireCycle, TriggerConfig.FireMode, function(v)
-				TriggerConfig.FireMode = v
-				ReleaseTriggerHold()
-			end)
-			AddStepper("Reaction Delay (ms)", TriggerConfig.DelayMs, 10, 0, 300, false, function(v) TriggerConfig.DelayMs = v end)
-			AddStepper("Shot Cooldown (ms)", TriggerConfig.CooldownMs, 15, 30, 500, false, function(v) TriggerConfig.CooldownMs = v end)
-			AddStepper("Crosshair Magnet (px)", TriggerConfig.MagnetPx, 2, 0, 30, false, function(v) TriggerConfig.MagnetPx = v end)
-			AddStepper("Max Trigger Dist (st)", TriggerConfig.MaxStuds, 50, 50, 1200, false, function(v) TriggerConfig.MaxStuds = v end)
-			AddSectionBanner("TRIGGER FILTERS")
-			AddToggle("Headshot Only Trigger", TriggerConfig.HeadOnly, function(v) TriggerConfig.HeadOnly = v end)
-			AddToggle("Trigger Team Check", TriggerConfig.TeamCheck, function(v) TriggerConfig.TeamCheck = v end)
-			AddToggle("Trigger Wall Check", TriggerConfig.WallCheck, function(v) TriggerConfig.WallCheck = v end)
-		end
-	},
-	{
-		Name = "Game",
-		Build = function()
-			AddSectionBanner("ACTIVE GAME PROFILE (SEPARATE AIMBOTS)")
-			AddCycleAction("Switch Profile", GameOrder, State.ActiveGameId, function(chosenId)
-				ApplyGameProfile(chosenId, true)
-				SyncGameHeaderLabels()
-				SelectTab(3)
-			end)
-			if State.ActiveGameId == "SanDiegoRP" then
-				AddSectionBanner("SAN DIEGO RP TOOLS")
-				AddToggle("Wanted Status Highlight", GameFeatureConfig.RpAutoWantedAlert, function(v) GameFeatureConfig.RpAutoWantedAlert = v end)
-				AddToggle("Wanted Only ESP Filter", EspConfig.WantedOnly, function(v) EspConfig.WantedOnly = v end)
-				AddToggle("Anti-AFK Session Guard", SafetyConfig.AntiAfk, function(v) SetAntiAfk(v) end)
-				AddAction("Copy Coordinates", "Copy Pos", function()
-					if Cache.LocalRoot and setclipboard then
-						local p = Cache.LocalRoot.Position
-						setclipboard(string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z))
-					end
-				end)
-				AddAction("Rejoin Server", "Rejoin", function()
-					SaveConfigNow()
-					PanicResetAll()
-					TeleportService:Teleport(game.PlaceId, LocalPlayer)
-				end)
-			elseif State.ActiveGameId == "UrbanReload" then
-				AddSectionBanner("URBAN RELOAD TOOLS")
-				AddToggle("Wide Reload FOV (235px)", GameFeatureConfig.ReloadWideFovAssist, function(v) GameFeatureConfig.ReloadWideFovAssist = v end)
-				AddAction("Quick Swap Head / Torso", AimConfig.AimPart, function(btn)
-					AimConfig.AimPart = (AimConfig.AimPart == "Head") and "UpperTorso" or "Head"
-					State.LockedPart = nil
-					btn.Text = AimConfig.AimPart
-				end)
-				AddAction("Force Retarget Now", "Refresh Lock", function(btn)
-					State.LockedPlayer = nil
-					State.LockedPart = nil
-					AcquireTarget(true)
-					btn.Text = "Locked!"
-					task.delay(0.7, function() if btn then btn.Text = "Refresh Lock" end end)
-				end)
-			elseif State.ActiveGameId == "RoCam" then
-				AddSectionBanner("RO-CAM BODYCAM TOOLS")
-				AddToggle("Steady Bodycam Assist", GameFeatureConfig.RoCamSteadyCam, function(v) GameFeatureConfig.RoCamSteadyCam = v end)
-				AddToggle("Night Brightness Boost", GameFeatureConfig.RoCamNightSpot, function(v)
-					GameFeatureConfig.RoCamNightSpot = v
-					if v then
-						Lighting.Brightness = math.max(Lighting.Brightness, 2.5)
-						Lighting.ClockTime = 14
-					end
-				end)
-				AddAction("Quick Swap Head / Torso", AimConfig.AimPart, function(btn)
-					AimConfig.AimPart = (AimConfig.AimPart == "Head") and "UpperTorso" or "Head"
-					State.LockedPart = nil
-					btn.Text = AimConfig.AimPart
-				end)
-			else
-				AddSectionBanner("UNIVERSAL ALL-GAME TOOLS")
-				AddToggle("Anti-AFK Session Guard", SafetyConfig.AntiAfk, function(v) SetAntiAfk(v) end)
-				AddAction("Reset To Universal Default", "Apply Preset", function(btn)
-					ApplyGameProfile("Universal", true)
-					btn.Text = "Applied!"
-					task.delay(0.7, function() if btn then btn.Text = "Apply Preset" end end)
-				end)
-				AddAction("Rejoin Server", "Rejoin", function()
-					SaveConfigNow()
-					PanicResetAll()
-					TeleportService:Teleport(game.PlaceId, LocalPlayer)
-				end)
 			end
 		end
-	},
-	{
-		Name = "ESP / Visuals",
-		Build = function()
-			AddSectionBanner("ESP DISTANCE & VISIBILITY")
-			AddStepper("Max ESP Distance (st)", EspConfig.MaxStuds, 50, 25, 1500, false, function(v)
-				EspConfig.MaxStuds = v
-			end)
-			AddToggle("Box ESP", EspConfig.Boxes, function(v) EspConfig.Boxes = v end)
-			AddToggle("Name ESP", EspConfig.Names, function(v) EspConfig.Names = v end)
-			AddToggle("Health % ESP", EspConfig.Health, function(v) EspConfig.Health = v end)
-			AddToggle("Distance (Studs) ESP", EspConfig.Distance, function(v) EspConfig.Distance = v end)
-			AddToggle("Head Dot ESP", EspConfig.HeadDot, function(v) EspConfig.HeadDot = v end)
-			AddToggle("Skeleton ESP", EspConfig.Skeleton, function(v) EspConfig.Skeleton = v end)
-			AddToggle("Tracers", EspConfig.Tracers, function(v) EspConfig.Tracers = v end)
-			AddToggle("Highlight Wanted (Amber)", EspConfig.WantedHighlight, function(v) EspConfig.WantedHighlight = v end)
-			AddToggle("ESP Team Check", EspConfig.TeamCheck, function(v) EspConfig.TeamCheck = v end)
-		end
-	},
-	{
-		Name = "Performance & UI",
-		Build = function()
-			AddSectionBanner("PERFORMANCE & BUTTON LAYOUT")
-			AddToggle("FPS Unlocker", SafetyConfig.FpsUnlocker, function(v)
-				SafetyConfig.FpsUnlocker = v
-				ApplyFpsCap()
-			end)
-			AddStepper("FPS Cap (0=Uncap)", SafetyConfig.FpsCapValue, 24, 0, 360, false, function(v)
-				SafetyConfig.FpsCapValue = v
-				if SafetyConfig.FpsUnlocker then ApplyFpsCap() end
-			end)
-			AddToggle("FPS Booster (Low Mesh)", SafetyConfig.FpsBoost, function(v) ApplyFpsBoost(v) end)
-			AddToggle("Profile & FPS HUD", SafetyConfig.ShowStatsHud, function(v)
-				SafetyConfig.ShowStatsHud = v
-				UI.StatsHudFrame.Visible = v
-			end)
-			AddToggle("Compact Menu Size", SafetyConfig.CompactUi, function(v) ApplyUiCompactness(v) end)
-			AddAction("UI Theme", State.CurrentTheme.Name, function(btn)
-				State.ThemeIndex = (State.ThemeIndex % #Themes) + 1
-				local nextTheme = Themes[State.ThemeIndex]
-				btn.Text = nextTheme.Name
-				ApplyTheme(nextTheme)
-			end)
-			AddToggle("Move AIM Button (Drag)", AimConfig.EditAimBtn, function(v)
-				AimConfig.EditAimBtn = v
-				State.ToggleActive = false
-				StopHoldingAim()
-				UI.AimHoldBtn.Visible = v or AimConfig.Enabled
-				SyncAimButtonVisuals()
-				if not v then SaveConfigNow() end
-			end)
-			AddStepper("AIM Button Size", AimConfig.AimBtnSize, 6, 40, 120, false, function(v)
-				AimConfig.AimBtnSize = v
-				UI.AimHoldBtn.Size = UDim2.new(0, v, 0, v)
-			end)
-			AddToggle("Auto-Save Config", SafetyConfig.AutoSave, function(v)
-				SafetyConfig.AutoSave = v
-				if v then SaveConfigNow() end
-			end)
-			AddToggle("Hide ESP on Minimize", SafetyConfig.DisableVisualsOnHide, function(v) SafetyConfig.DisableVisualsOnHide = v end)
-			AddAction("Panic Reset All", "Reset All", function() PanicResetAll() end)
-		end
-	}
-}
-
-SelectTab = function(idx)
-	State.ActiveTabIndex = idx
-	ClearContent()
-	for i, b in ipairs(navButtons) do
-		b.BackgroundColor3 = (i == idx) and State.CurrentTheme.Accent or State.CurrentTheme.Card
+		if hasHit then break end
 	end
-	Tabs[idx].Build()
-end
 
-for i, tab in ipairs(Tabs) do
-	local navBtn = Instance.new("TextButton")
-	navBtn.Size = UDim2.new(1, -12, 0, 26)
-	navBtn.Position = UDim2.new(0, 6, 0, 8 + (i - 1) * 32)
-	navBtn.BackgroundColor3 = (i == 1) and State.CurrentTheme.Accent or State.CurrentTheme.Card
-	navBtn.Text = tab.Name
-	navBtn.TextColor3 = ColorText
-	navBtn.Font = Enum.Font.GothamBold
-	navBtn.TextSize = 10
-	navBtn.Parent = UI.ObsNav
-	Instance.new("UICorner", navBtn).CornerRadius = UDim.new(0, 6)
-	table.insert(navButtons, navBtn)
-	navBtn.MouseButton1Click:Connect(function() SelectTab(i) end)
-end
-
-UI.ObsMin.MouseButton1Click:Connect(function()
-	UI.ObsMain.Visible = false
-	UI.ObsBubble.Visible = true
-	if SafetyConfig.DisableVisualsOnHide then HideAllEsp() end
-end)
-
-UI.ObsBubble.MouseButton1Click:Connect(function()
-	UI.ObsBubble.Visible = false
-	UI.ObsMain.Visible = true
-end)
-
-UI.ObsClose.MouseButton1Click:Connect(function()
-	UI.ObsidianGui.Enabled = false
-	State.ToggleActive = false
-	StopHoldingAim()
-	ReleaseTriggerHold()
-	HideAllEsp()
-end)
-
-local function CopyValue(btn, text, label)
-	if setclipboard then setclipboard(text) end
-	btn.Text = "Copied!"
-	task.delay(1.1, function() if btn then btn.Text = label end end)
-end
-
-UI.KeyCloseBtn.MouseButton1Click:Connect(function()
-	SaveConfigNow()
-	PanicResetAll()
-	UI.KeyGui:Destroy()
-	UI.LoaderGui:Destroy()
-	UI.ObsidianGui:Destroy()
-end)
-
-UI.GetKeyBtn.MouseButton1Click:Connect(function()
-	CopyValue(UI.GetKeyBtn, "https://discord.gg/example", "Get Key")
-	UI.KeyStatusLbl.Text = "Key link copied to clipboard"
-	UI.KeyStatusLbl.TextColor3 = ColorAccentBright
-end)
-
-UI.VerifyBtn.MouseButton1Click:Connect(function()
-	local entered = UI.KeyInputBox.Text:gsub("%s+", "")
-	if entered == VALID_KEY then
-		UI.KeyStatusLbl.Text = "Key verified! Opening..."
-		UI.KeyStatusLbl.TextColor3 = ColorAccentBright
-		task.wait(0.2)
-		UI.KeyGui.Enabled = false
-		UI.LoaderGui.Enabled = true
+	local nowMs = os.clock() * 1000
+	if hasHit then
+		if not V15.TriggerEnterMs then
+			V15.TriggerEnterMs = nowMs
+		elseif (nowMs - V15.TriggerEnterMs) >= Config.TriggerDelayMs then
+			if (nowMs - V15.LastTriggerTime) >= Config.TriggerCooldownMs then
+				V15.LastTriggerTime = nowMs
+				V15.TriggerEnterMs = nowMs
+				if Config.TriggerFireStyle == "Burst" then
+					task.spawn(function()
+						for i = 1, 2 do
+							FireTouchOnce()
+							if i < 2 then task.wait(0.05) end
+						end
+					end)
+				else
+					FireTouchOnce()
+				end
+			end
+		end
 	else
-		UI.KeyStatusLbl.Text = "Invalid key. Try again."
-		UI.KeyStatusLbl.TextColor3 = ColorDanger
-		UI.InputStroke.Color = ColorDanger
-		task.delay(1.2, function() if UI.InputStroke then UI.InputStroke.Color = ColorStroke end end)
+		V15.TriggerEnterMs = nil
 	end
-end)
-
-local LoaderCards = {}
-for _, id in ipairs(GameOrder) do
-	local p = GameProfiles[id]
-	table.insert(LoaderCards, {
-		Id = id,
-		Title = p.Label,
-		Badge = p.Badge,
-		Image = p.Image
-	})
 end
+-- Part 10: Config Persistence & PlaceId Detection
+local SAVE_FILE = "Frenetic_Universal_v15.json"
 
-local ActiveCard = LoaderCards[1]
-local cardStrokes = {}
-
-local function OpenObsidianFeaturesFor(card)
-	if card and card.Id then
-		ApplyGameProfile(card.Id, true)
-	end
-	SyncGameHeaderLabels()
-	if State.ActiveTabIndex == 3 then SelectTab(3) end
-	UI.LoaderGui.Enabled = false
-	UI.ObsidianGui.Enabled = true
-	UI.ObsMain.Visible = true
-	UI.ObsBubble.Visible = false
-end
-
-local function SelectModuleCard(card)
-	ActiveCard = card
-	if card and card.Id then
-		State.ActiveGameId = card.Id
-	end
-	UI.SlotLabel.Text = card.Title
-	if card.Image then UI.PreviewImg.Image = card.Image end
-	for item, strokeObj in pairs(cardStrokes) do
-		strokeObj.Color = (item == card) and ColorAccent or ColorStroke
-		strokeObj.Thickness = (item == card) and 1.6 or 1
-	end
-	SyncGameHeaderLabels()
-end
-
-for _, c in ipairs(LoaderCards) do
-	if c.Id == State.ActiveGameId then ActiveCard = c break end
-end
-
-local RepoRawBase = "https://raw.githubusercontent.com/Frenetic6/Universal/main/part1.lua"
-UI.LinkBtn.MouseButton1Click:Connect(function() CopyValue(UI.LinkBtn, "https://discord.gg/example", "Invite") end)
-UI.HideBtn.MouseButton1Click:Connect(function() UI.LoaderFrame.Visible = not UI.LoaderFrame.Visible end)
-UI.ExitBtn.MouseButton1Click:Connect(function()
-	SaveConfigNow()
-	PanicResetAll()
-	UI.KeyGui:Destroy()
-	UI.LoaderGui:Destroy()
-	UI.ObsidianGui:Destroy()
-end)
-UI.LoadBtn.MouseButton1Click:Connect(function() OpenObsidianFeaturesFor(ActiveCard) end)
-UI.CopyLoaderBtn.MouseButton1Click:Connect(function() CopyValue(UI.CopyLoaderBtn, 'loadstring(game:HttpGet("' .. RepoRawBase .. '"))()', "Copy Loader") end)
-UI.CopyUrlBtn.MouseButton1Click:Connect(function() CopyValue(UI.CopyUrlBtn, "https://github.com/Frenetic6/Universal", "Copy Repo") end)
-
-for _, card in ipairs(LoaderCards) do
-	local Card = Instance.new("Frame")
-	Card.Size = UDim2.new(0, 92, 1, -6)
-	Card.BackgroundColor3 = ColorPanel
-	Card.Parent = UI.CardsContainer
-	Instance.new("UICorner", Card).CornerRadius = UDim.new(0, 10)
-	local cStroke = Instance.new("UIStroke", Card)
-	cStroke.Color = (card.Id == ActiveCard.Id) and ColorAccent or ColorStroke
-	cStroke.Thickness = (card.Id == ActiveCard.Id) and 1.6 or 1
-	cardStrokes[card] = cStroke
-
-	local Thumb = Instance.new("ImageLabel")
-	Thumb.Size = UDim2.new(1, -10, 0, 68)
-	Thumb.Position = UDim2.new(0, 5, 0, 5)
-	Thumb.BackgroundColor3 = ColorCard
-	Thumb.ScaleType = Enum.ScaleType.Crop
-	Thumb.Image = card.Image
-	Thumb.Parent = Card
-	Instance.new("UICorner", Thumb).CornerRadius = UDim.new(0, 7)
-
-	local cTitle = Instance.new("TextLabel")
-	cTitle.Size = UDim2.new(1, -10, 0, 16)
-	cTitle.Position = UDim2.new(0, 5, 0, 77)
-	cTitle.BackgroundTransparency = 1
-	cTitle.Text = card.Title
-	cTitle.TextColor3 = ColorText
-	cTitle.Font = Enum.Font.GothamBold
-	cTitle.TextSize = 10
-	cTitle.TextXAlignment = Enum.TextXAlignment.Left
-	cTitle.Parent = Card
-
-	local cSub = Instance.new("TextLabel")
-	cSub.Size = UDim2.new(1, -10, 0, 14)
-	cSub.Position = UDim2.new(0, 5, 0, 93)
-	cSub.BackgroundTransparency = 1
-	cSub.Text = card.Badge
-	cSub.TextColor3 = ColorMuted
-	cSub.Font = Enum.Font.GothamSemibold
-	cSub.TextSize = 8
-	cSub.TextXAlignment = Enum.TextXAlignment.Left
-	cSub.Parent = Card
-
-	local cBtn = Instance.new("TextButton")
-	cBtn.Size = UDim2.new(1, -10, 0, 24)
-	cBtn.Position = UDim2.new(0, 5, 1, -29)
-	cBtn.BackgroundColor3 = ColorAccent
-	cBtn.Text = "Load"
-	cBtn.TextColor3 = Color3.fromRGB(8, 12, 10)
-	cBtn.Font = Enum.Font.GothamBold
-	cBtn.TextSize = 10
-	cBtn.Parent = Card
-	Instance.new("UICorner", cBtn).CornerRadius = UDim.new(0, 6)
-	cBtn.MouseButton1Click:Connect(function()
-		SelectModuleCard(card)
-		OpenObsidianFeaturesFor(card)
+local function SaveConfig()
+	if not (writefile and HttpService) then return end
+	pcall(function()
+		writefile(SAVE_FILE, HttpService:JSONEncode({
+			Config = Config,
+			Blacklist = V15.Blacklist
+		}))
 	end)
 end
 
-SelectTab(1)
-ApplyTheme(State.CurrentTheme)
-ApplyUiCompactness(SafetyConfig.CompactUi)
-ApplyFpsCap()
-if SafetyConfig.FpsBoost then ApplyFpsBoost(true) end
-UI.AimHoldBtn.Visible = AimConfig.Enabled or AimConfig.EditAimBtn
-SyncAimButtonVisuals()
-SelectModuleCard(ActiveCard)
+local function LoadConfig()
+	if not (isfile and readfile and HttpService) then return end
+	pcall(function()
+		if not isfile(SAVE_FILE) then return end
+		local decoded = HttpService:JSONDecode(readfile(SAVE_FILE))
+		if type(decoded) == "table" then
+			if type(decoded.Config) == "table" then
+				for k, v in pairs(decoded.Config) do
+					if Config[k] ~= nil and typeof(Config[k]) == typeof(v) then
+						Config[k] = v
+					end
+				end
+			end
+			if type(decoded.Blacklist) == "table" then
+				for uid, flag in pairs(decoded.Blacklist) do
+					if flag then
+						V15.Blacklist[tonumber(uid) or uid] = true
+					end
+				end
+			end
+		end
+	end)
+end
+
+LoadConfig()
+
+if Config.AutoDetectGame then
+	local pid = game.PlaceId
+	if pid == 15432693954 then
+		ApplyProfile("RoCam")
+	elseif pid == 16485225673 then
+		ApplyProfile("UrbanReload")
+	elseif pid == 14974689469 then
+		ApplyProfile("SanDiegoRP")
+	end
+end
+-- Part 11: Zero-Lag ESP Drawing Pool
+local HAS_DRAWING = (typeof(Drawing) == "table" and typeof(Drawing.new) == "function")
+local MAX_SLOTS = 24
+local Pool = {}
+
+local function MakeDrawing(kind, props)
+	if not HAS_DRAWING then return nil end
+	local ok, obj = pcall(function()
+		local d = Drawing.new(kind)
+		for k, v in pairs(props) do
+			d[k] = v
+		end
+		return d
+	end)
+	if ok and obj then
+		TrackDrawing(obj)
+		return obj
+	end
+	return nil
+end
+
+local FovCircle = MakeDrawing("Circle", {
+	Thickness = 1.6,
+	NumSides = 64,
+	Filled = false,
+	Visible = false,
+	Color = GetAccentColor(),
+	Transparency = 0.85
+})
+
+local SnapLine = MakeDrawing("Line", {
+	Thickness = 1.5,
+	Visible = false,
+	Color = Color3.fromRGB(250, 215, 75),
+	Transparency = 0.85
+})
+
+local OffscreenTri = MakeDrawing("Triangle", {
+	Filled = true,
+	Visible = false,
+	Color = Color3.fromRGB(250, 95, 95),
+	Transparency = 0.9
+})
+
+local function NewSlot()
+	local corners = {}
+	for i = 1, 8 do
+		corners[i] = MakeDrawing("Line", {
+			Thickness = 1.6,
+			Visible = false,
+			Color = GetAccentColor(),
+			Transparency = 0.92
+		})
+	end
+	return {
+		Corners = corners,
+		HpBg = MakeDrawing("Line", {
+			Thickness = 4,
+			Visible = false,
+			Color = Color3.fromRGB(18, 20, 24),
+			Transparency = 0.8
+		}),
+		HpFill = MakeDrawing("Line", {
+			Thickness = 2.5,
+			Visible = false,
+			Color = Color3.fromRGB(60, 235, 120),
+			Transparency = 0.95
+		}),
+		NameLbl = MakeDrawing("Text", {
+			Size = 13,
+			Center = true,
+			Outline = true,
+			Visible = false,
+			Color = Color3.fromRGB(245, 248, 252),
+			Transparency = 0.95
+		}),
+		DistLbl = MakeDrawing("Text", {
+			Size = 12,
+			Center = true,
+			Outline = true,
+			Visible = false,
+			Color = Color3.fromRGB(190, 205, 220),
+			Transparency = 0.9
+		}),
+		TracerLine = MakeDrawing("Line", {
+			Thickness = 1.2,
+			Visible = false,
+			Color = Color3.fromRGB(120, 195, 255),
+			Transparency = 0.72
+		})
+	}
+end
+
+for i = 1, MAX_SLOTS do
+	Pool[i] = NewSlot()
+end
+
+local function HideSlot(slot)
+	if not slot then return end
+	if slot.Corners then
+		for _, ln in ipairs(slot.Corners) do ln.Visible = false end
+	end
+	if slot.HpBg then slot.HpBg.Visible = false end
+	if slot.HpFill then slot.HpFill.Visible = false end
+	if slot.NameLbl then slot.NameLbl.Visible = false end
+	if slot.DistLbl then slot.DistLbl.Visible = false end
+	if slot.TracerLine then slot.TracerLine.Visible = false end
+end
+
+local function HideAllSlots()
+	for i = 1, MAX_SLOTS do
+		HideSlot(Pool[i])
+	end
+	if OffscreenTri then OffscreenTri.Visible = false end
+end
+
+local function DrawCorners(corners, x, y, w, h, color)
+	local lx = math.max(4, w * 0.24)
+	local ly = math.max(5, h * 0.20)
+	local segs = {
+		{Vector2.new(x, y), Vector2.new(x + lx, y)},
+		{Vector2.new(x, y), Vector2.new(x, y + ly)},
+		{Vector2.new(x + w, y), Vector2.new(x + w - lx, y)},
+		{Vector2.new(x + w, y), Vector2.new(x + w, y + ly)},
+		{Vector2.new(x, y + h), Vector2.new(x + lx, y + h)},
+		{Vector2.new(x, y + h), Vector2.new(x, y + h - ly)},
+		{Vector2.new(x + w, y + h), Vector2.new(x + w - lx, y + h)},
+		{Vector2.new(x + w, y + h), Vector2.new(x + w, y + h - ly)}
+	}
+	for i = 1, 8 do
+		local ln = corners[i]
+		if ln then
+			ln.From = segs[i][1]
+			ln.To = segs[i][2]
+			ln.Color = color
+			ln.Visible = true
+		end
+	end
+end
+-- Part 12: ESP & Visual Overlays Render Step
+local StatusPillRef = nil
+
+local function StepEspAndHud(dt)
+	local cam = Workspace.CurrentCamera
+	if dt and dt > 0 then
+		local instFps = math.clamp(1 / dt, 10, 240)
+		V15.FpsSmoothed = V15.FpsSmoothed + (instFps - V15.FpsSmoothed) * math.clamp(dt * 8, 0.05, 0.4)
+	end
+
+	if StatusPillRef then
+		StatusPillRef.Visible = Config.ShowStatusPill
+		if Config.ShowStatusPill then
+			local lockStr = V15.LockedPlayer and (" | Lock: " .. V15.LockedPlayer.DisplayName) or ""
+			local saStr = Config.SilentEnabled and " | SA:ON" or ""
+			StatusPillRef.Text = string.format(" %s | %d FPS%s%s ", Config.ActiveProfile, math.floor(V15.FpsSmoothed + 0.5), saStr, lockStr)
+		end
+	end
+
+	if not cam or not Config.EspEnabled or not HAS_DRAWING then
+		HideAllSlots()
+		if FovCircle then FovCircle.Visible = false end
+		if SnapLine then SnapLine.Visible = false end
+		return
+	end
+
+	local now = os.clock()
+	if (now - V15.LastWallTick) >= Config.EspWallTimer then
+		V15.LastWallTick = now
+		table.clear(V15.CachedVisible)
+	end
+
+	local vp = cam.ViewportSize
+	local center = Vector2.new(vp.X * 0.5, vp.Y * 0.5)
+	local accent = GetAccentColor()
+	local used = 0
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and not V15.Blacklist[plr.UserId] then
+			local p = GetParts(plr)
+			if p and (not Config.AliveCheck or p.Hum.Health > 0) then
+				if not (Config.EspTeamCheck and IsSameTeam(plr)) then
+					local dist = (p.Root.Position - cam.CFrame.Position).Magnitude
+					if dist <= Config.EspMaxDistance then
+						local topPt, topVis = cam:WorldToViewportPoint((p.Head and p.Head.Position or p.Root.Position) + Vector3.new(0, 0.85, 0))
+						local botPt, botVis = cam:WorldToViewportPoint(p.Root.Position - Vector3.new(0, 2.75, 0))
+						if topVis and botVis and topPt.Z > 0 and botPt.Z > 0 then
+							used = used + 1
+							if used > MAX_SLOTS then break end
+							local slot = Pool[used]
+
+							local h = math.max(14, math.abs(botPt.Y - topPt.Y))
+							local w = math.max(10, h * 0.58)
+							local x = topPt.X - (w * 0.5)
+							local y = topPt.Y
+							local col = (V15.LockedPlayer == plr) and Color3.fromRGB(250, 85, 85) or accent
+
+							if Config.EspCornerBoxes then
+								DrawCorners(slot.Corners, x, y, w, h, col)
+							else
+								for _, ln in ipairs(slot.Corners) do ln.Visible = false end
+							end
+
+							local ratio = math.clamp(p.Hum.Health / math.max(p.Hum.MaxHealth, 1), 0, 1)
+							if Config.EspHealthBar and slot.HpBg and slot.HpFill then
+								local bx = x - 5
+								slot.HpBg.From = Vector2.new(bx, y + h)
+								slot.HpBg.To = Vector2.new(bx, y)
+								slot.HpBg.Visible = true
+
+								slot.HpFill.From = Vector2.new(bx, y + h)
+								slot.HpFill.To = Vector2.new(bx, y + h - (h * ratio))
+								slot.HpFill.Color = Color3.fromRGB(math.floor(255 * (1 - ratio)), math.floor(255 * ratio), 65)
+								slot.HpFill.Visible = true
+							elseif slot.HpBg and slot.HpFill then
+								slot.HpBg.Visible = false
+								slot.HpFill.Visible = false
+							end
+
+							if Config.EspNames and slot.NameLbl then
+								slot.NameLbl.Text = plr.DisplayName
+								slot.NameLbl.Position = Vector2.new(topPt.X, y - 16)
+								slot.NameLbl.Color = col
+								slot.NameLbl.Visible = true
+							elseif slot.NameLbl then
+								slot.NameLbl.Visible = false
+							end
+
+							if Config.EspDistance and slot.DistLbl then
+								slot.DistLbl.Text = string.format("%dm", math.floor(dist))
+								slot.DistLbl.Position = Vector2.new(topPt.X, y + h + 2)
+								slot.DistLbl.Visible = true
+							elseif slot.DistLbl then
+								slot.DistLbl.Visible = false
+							end
+
+							if Config.EspTracers and slot.TracerLine then
+								slot.TracerLine.From = Vector2.new(center.X, vp.Y)
+								slot.TracerLine.To = Vector2.new(topPt.X, y + h)
+								slot.TracerLine.Color = col
+								slot.TracerLine.Visible = true
+							elseif slot.TracerLine then
+								slot.TracerLine.Visible = false
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	for i = used + 1, MAX_SLOTS do
+		HideSlot(Pool[i])
+	end
+
+	if FovCircle then
+		FovCircle.Visible = Config.AimEnabled
+		FovCircle.Position = center
+		FovCircle.Radius = GetScaledFov(Config.FovRadius)
+		FovCircle.Color = V15.LockedPlayer and Color3.fromRGB(250, 90, 90) or accent
+	end
+
+	if SnapLine then
+		if Config.AimEnabled and V15.LockedPlayer and V15.LockedPart then
+			local sp, onScreen = cam:WorldToViewportPoint(V15.LockedPart.Position)
+			if onScreen and sp.Z > 0 then
+				SnapLine.From = center
+				SnapLine.To = Vector2.new(sp.X, sp.Y)
+				SnapLine.Visible = true
+			else
+				SnapLine.Visible = false
+			end
+		else
+			SnapLine.Visible = false
+		end
+	end
+
+	if OffscreenTri then
+		if Config.AimEnabled and V15.LockedPlayer and V15.LockedPart then
+			local sp, onScreen = cam:WorldToViewportPoint(V15.LockedPart.Position)
+			local pt = Vector2.new(sp.X, sp.Y)
+			if not onScreen or sp.Z < 0 or pt.X < 0 or pt.X > vp.X or pt.Y < 0 or pt.Y > vp.Y then
+				local dir = pt - center
+				if sp.Z < 0 then dir = -dir end
+				if dir.Magnitude > 0.01 then
+					dir = dir.Unit
+					local tip = center + dir * math.min(vp.X * 0.24, 135)
+					local perp = Vector2.new(-dir.Y, dir.X)
+					OffscreenTri.PointA = tip + dir * 10
+					OffscreenTri.PointB = tip - dir * 8 + perp * 8
+					OffscreenTri.PointC = tip - dir * 8 - perp * 8
+					OffscreenTri.Color = accent
+					OffscreenTri.Visible = true
+				else
+					OffscreenTri.Visible = false
+				end
+			else
+				OffscreenTri.Visible = false
+			end
+		else
+			OffscreenTri.Visible = false
+		end
+	end
+end
+-- Part 13: Mobile UI Container, Drag Helper & Tab System
+local UiRefs = {}
+
+local function BuildUiShell()
+	local parentGui = nil
+	pcall(function() parentGui = CoreGui end)
+	if not parentGui then
+		parentGui = LocalPlayer:WaitForChild("PlayerGui")
+	end
+
+	local old = parentGui:FindFirstChild("FreneticV15_Ui")
+	if old then old:Destroy() end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "FreneticV15_Ui"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = parentGui
+	table.insert(V15.Guis, gui)
+
+	local accent = GetAccentColor()
+
+	local function AttachDrag(frame, isControlBtn, onSavePos)
+		local dragging = false
+		local startInput, startFramePos
+		frame.InputBegan:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				if isControlBtn then V15.DraggingControl = true end
+				startInput = inp.Position
+				startFramePos = frame.Position
+			end
+		end)
+		frame.InputEnded:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+				if dragging then
+					dragging = false
+					if isControlBtn then V15.DraggingControl = false end
+					if onSavePos then onSavePos(frame) end
+				end
+			end
+		end)
+		TrackConn(UserInputService.InputChanged:Connect(function(inp)
+			if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+				local d = inp.Position - startInput
+				frame.Position = UDim2.new(
+					startFramePos.X.Scale,
+					startFramePos.X.Offset + d.X,
+					startFramePos.Y.Scale,
+					startFramePos.Y.Offset + d.Y
+				)
+			end
+		end))
+	end
+
+	local pill = Instance.new("TextButton")
+	pill.Name = "MenuPill"
+	pill.Size = UDim2.new(0, 102, 0, 32)
+	pill.Position = UDim2.new(0.03, 0, 0.12, 0)
+	pill.BackgroundColor3 = Color3.fromRGB(18, 22, 28)
+	pill.TextColor3 = accent
+	pill.Font = Enum.Font.GothamBold
+	pill.TextSize = 11
+	pill.Text = "V15 MENU"
+	pill.Parent = gui
+	Instance.new("UICorner", pill).CornerRadius = UDim.new(0, 8)
+	AttachDrag(pill, false)
+
+	local statusPill = Instance.new("TextLabel")
+	statusPill.Name = "StatusPill"
+	statusPill.Size = UDim2.new(0, 240, 0, 24)
+	statusPill.Position = UDim2.new(0.5, -120, 0.02, 0)
+	statusPill.BackgroundColor3 = Color3.fromRGB(16, 20, 26)
+	statusPill.BackgroundTransparency = 0.2
+	statusPill.TextColor3 = Color3.fromRGB(235, 242, 248)
+	statusPill.Font = Enum.Font.GothamSemibold
+	statusPill.TextSize = 10
+	statusPill.Visible = Config.ShowStatusPill
+	statusPill.Parent = gui
+	Instance.new("UICorner", statusPill).CornerRadius = UDim.new(0, 7)
+	StatusPillRef = statusPill
+
+	local panel = Instance.new("Frame")
+	panel.Name = "MainPanel"
+	panel.Size = Config.CompactUi and UDim2.new(0, 305, 0, 235) or UDim2.new(0, 345, 0, 275)
+	panel.Position = UDim2.new(0.5, Config.CompactUi and -152 or -172, 0.5, Config.CompactUi and -117 or -137)
+	panel.BackgroundColor3 = Color3.fromRGB(15, 19, 24)
+	panel.BorderSizePixel = 0
+	panel.Visible = false
+	panel.Parent = gui
+	Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 10)
+
+	local header = Instance.new("Frame")
+	header.Size = UDim2.new(1, 0, 0, 32)
+	header.BackgroundColor3 = Color3.fromRGB(22, 28, 36)
+	header.BorderSizePixel = 0
+	header.Parent = panel
+	Instance.new("UICorner", header).CornerRadius = UDim.new(0, 10)
+	AttachDrag(panel, false)
+
+	local titleLbl = Instance.new("TextLabel")
+	titleLbl.Size = UDim2.new(1, -72, 1, 0)
+	titleLbl.Position = UDim2.new(0, 10, 0, 0)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+	titleLbl.Font = Enum.Font.GothamBold
+	titleLbl.TextSize = 11
+	titleLbl.TextColor3 = Color3.fromRGB(242, 246, 250)
+	titleLbl.Text = "FRENETIC V15 (" .. Config.ActiveProfile .. ")"
+	titleLbl.Parent = header
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Size = UDim2.new(0, 26, 0, 22)
+	closeBtn.Position = UDim2.new(1, -32, 0.5, -11)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(185, 55, 65)
+	closeBtn.TextColor3 = Color3.new(1, 1, 1)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 11
+	closeBtn.Text = "X"
+	closeBtn.Parent = header
+	Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+
+	pill.MouseButton1Click:Connect(function()
+		panel.Visible = not panel.Visible
+		V15.MenuOpen = panel.Visible
+		titleLbl.Text = "FRENETIC V15 (" .. Config.ActiveProfile .. ")"
+	end)
+	closeBtn.MouseButton1Click:Connect(function()
+		panel.Visible = false
+		V15.MenuOpen = false
+	end)
+
+	local tabRow = Instance.new("Frame")
+	tabRow.Size = UDim2.new(1, -12, 0, 24)
+	tabRow.Position = UDim2.new(0, 6, 0, 36)
+	tabRow.BackgroundTransparency = 1
+	tabRow.Parent = panel
+
+	local tabGrid = Instance.new("UIListLayout")
+	tabGrid.FillDirection = Enum.FillDirection.Horizontal
+	tabGrid.Padding = UDim.new(0, 4)
+	tabGrid.Parent = tabRow
+
+	local listFrame = Instance.new("ScrollingFrame")
+	listFrame.Size = UDim2.new(1, -12, 1, -66)
+	listFrame.Position = UDim2.new(0, 6, 0, 64)
+	listFrame.BackgroundTransparency = 1
+	listFrame.ScrollBarThickness = 3
+	listFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	listFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	listFrame.Parent = panel
+
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.Padding = UDim.new(0, 4)
+	listLayout.Parent = listFrame
+
+	UiRefs.Gui = gui
+	UiRefs.Pill = pill
+	UiRefs.Panel = panel
+	UiRefs.TitleLbl = titleLbl
+	UiRefs.TabRow = tabRow
+	UiRefs.ListFrame = listFrame
+	UiRefs.AttachDrag = AttachDrag
+end
+
+BuildUiShell()
+-- Part 14: UI Controls & Tabs
+local function ClearList()
+	for _, ch in ipairs(UiRefs.ListFrame:GetChildren()) do
+		if ch:IsA("GuiObject") then ch:Destroy() end
+	end
+end
+
+local function MakeToggle(label, getter, setter)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -4, 0, 26)
+	b.BackgroundColor3 = Color3.fromRGB(23, 29, 37)
+	b.Font = Enum.Font.GothamSemibold
+	b.TextSize = 11
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.Parent = UiRefs.ListFrame
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+
+	local function Paint()
+		local v = getter()
+		b.Text = "  " .. label .. ": " .. (v and "ON" or "OFF")
+		b.TextColor3 = v and GetAccentColor() or Color3.fromRGB(205, 214, 224)
+	end
+	Paint()
+
+	b.MouseButton1Click:Connect(function()
+		setter(not getter())
+		Paint()
+		SaveConfig()
+	end)
+end
+
+local function MakeCycle(label, items, getter, setter)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -4, 0, 26)
+	b.BackgroundColor3 = Color3.fromRGB(23, 29, 37)
+	b.TextColor3 = Color3.fromRGB(150, 208, 255)
+	b.Font = Enum.Font.GothamSemibold
+	b.TextSize = 11
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.Parent = UiRefs.ListFrame
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+
+	local function Paint()
+		b.Text = "  " .. label .. ": " .. tostring(getter())
+	end
+	Paint()
+
+	b.MouseButton1Click:Connect(function()
+		local cur = getter()
+		local nxt = 1
+		for idx, val in ipairs(items) do
+			if val == cur then
+				nxt = (idx % #items) + 1
+				break
+			end
+		end
+		setter(items[nxt])
+		Paint()
+		SaveConfig()
+	end)
+end
+
+local function MakeButton(label, onTap)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -4, 0, 26)
+	b.BackgroundColor3 = Color3.fromRGB(32, 41, 52)
+	b.TextColor3 = Color3.fromRGB(248, 222, 125)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 11
+	b.Text = label
+	b.Parent = UiRefs.ListFrame
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+	b.MouseButton1Click:Connect(function()
+		onTap(b)
+	end)
+end
+
+local RenderTab
+for _, tabName in ipairs({"Aim", "Silent", "ESP", "System"}) do
+	local tb = Instance.new("TextButton")
+	tb.Size = UDim2.new(0, 68, 1, 0)
+	tb.BackgroundColor3 = Color3.fromRGB(26, 33, 42)
+	tb.TextColor3 = Color3.fromRGB(220, 228, 236)
+	tb.Font = Enum.Font.GothamBold
+	tb.TextSize = 10
+	tb.Text = tabName
+	tb.Parent = UiRefs.TabRow
+	Instance.new("UICorner", tb).CornerRadius = UDim.new(0, 6)
+	tb.MouseButton1Click:Connect(function()
+		RenderTab(tabName)
+	end)
+end
+
+RenderTab = function(tabName)
+	ClearList()
+	if tabName == "Aim" then
+		MakeCycle("Preset", {"Legit", "Balanced", "Aggressive"}, function() return Config.Preset end, function(v)
+			ApplyPreset(v)
+			RenderTab("Aim")
+		end)
+		MakeToggle("Aimbot", function() return Config.AimEnabled end, function(v) Config.AimEnabled = v end)
+		MakeCycle("Aim Mode", {"Hold", "Toggle", "Always"}, function() return Config.AimMode end, function(v) Config.AimMode = v end)
+		MakeCycle("Aim Bone", {"Smart", "Head", "UpperTorso", "HumanoidRootPart"}, function() return Config.AimPart end, function(v) Config.AimPart = v end)
+		MakeCycle("Priority", {"Smart", "FOV", "Distance", "LowHP"}, function() return Config.Priority end, function(v) Config.Priority = v end)
+		MakeCycle("Smoothness", {0.15, 0.24, 0.34, 0.48}, function() return Config.Smoothness end, function(v) Config.Smoothness = v end)
+		MakeCycle("FOV Radius", {115, 155, 195, 240}, function() return Config.FovRadius end, function(v) Config.FovRadius = v end)
+		MakeToggle("Prediction", function() return Config.Prediction end, function(v) Config.Prediction = v end)
+		MakeToggle("Wall Check", function() return Config.WallCheck end, function(v) Config.WallCheck = v end)
+		MakeToggle("Team Check", function() return Config.TeamCheck end, function(v) Config.TeamCheck = v end)
+		MakeToggle("Mobile AIM Button", function() return Config.AimBtnVisible end, function(v)
+			Config.AimBtnVisible = v
+			if UiRefs.Gui:FindFirstChild("AimBtn") then UiRefs.Gui.AimBtn.Visible = v end
+		end)
+	elseif tabName == "Silent" then
+		MakeToggle("Silent Aim", function() return Config.SilentEnabled end, function(v) Config.SilentEnabled = v end)
+		MakeCycle("Silent Bone", {"Smart", "Head", "UpperTorso"}, function() return Config.SilentPart end, function(v) Config.SilentPart = v end)
+		MakeCycle("Max Cone Angle", {8, 12, 16, 22}, function() return Config.SilentMaxAngleDeg end, function(v) Config.SilentMaxAngleDeg = v end)
+		MakeCycle("Hit Chance %", {80, 90, 95, 100}, function() return Config.SilentHitChance end, function(v) Config.SilentHitChance = v end)
+		MakeToggle("Silent Prediction", function() return Config.SilentPrediction end, function(v) Config.SilentPrediction = v end)
+		MakeToggle("Silent Wall Check", function() return Config.SilentWallCheck end, function(v) Config.SilentWallCheck = v end)
+		MakeToggle("TriggerBot", function() return Config.TriggerEnabled end, function(v) Config.TriggerEnabled = v end)
+		MakeCycle("Fire Style", {"Tap", "Burst", "Hold"}, function() return Config.TriggerFireStyle end, function(v) Config.TriggerFireStyle = v end)
+		MakeToggle("Require Tool", function() return Config.TriggerRequireTool end, function(v) Config.TriggerRequireTool = v end)
+		MakeToggle("Mobile FIRE Marker", function() return Config.FireBtnVisible end, function(v)
+			Config.FireBtnVisible = v
+			if UiRefs.Gui:FindFirstChild("FireBtn") then UiRefs.Gui.FireBtn.Visible = v end
+		end)
+	elseif tabName == "ESP" then
+		MakeToggle("ESP Master", function() return Config.EspEnabled end, function(v)
+			Config.EspEnabled = v
+			if not v then HideAllSlots() end
+		end)
+		MakeToggle("Corner Boxes", function() return Config.EspCornerBoxes end, function(v) Config.EspCornerBoxes = v end)
+		MakeToggle("Health Bar", function() return Config.EspHealthBar end, function(v) Config.EspHealthBar = v end)
+		MakeToggle("Name Tags", function() return Config.EspNames end, function(v) Config.EspNames = v end)
+		MakeToggle("Distance", function() return Config.EspDistance end, function(v) Config.EspDistance = v end)
+		MakeToggle("Tracers", function() return Config.EspTracers end, function(v) Config.EspTracers = v end)
+		MakeToggle("ESP Team Check", function() return Config.EspTeamCheck end, function(v) Config.EspTeamCheck = v end)
+		MakeToggle("Status Pill", function() return Config.ShowStatusPill end, function(v) Config.ShowStatusPill = v end)
+	else
+		MakeCycle("Profile", {"Universal", "RoCam", "UrbanReload", "SanDiegoRP"}, function() return Config.ActiveProfile end, function(v)
+			ApplyProfile(v)
+			UiRefs.TitleLbl.Text = "FRENETIC V15 (" .. Config.ActiveProfile .. ")"
+			SaveConfig()
+		end)
+		MakeCycle("Accent", {"Emerald", "Sky", "Amber", "Rose"}, function()
+			return (Accents[Config.AccentIndex] and Accents[Config.AccentIndex].Name) or "Emerald"
+		end, function(chosen)
+			for idx, item in ipairs(Accents) do
+				if item.Name == chosen then
+					Config.AccentIndex = idx
+					break
+				end
+			end
+			UiRefs.Pill.TextColor3 = GetAccentColor()
+		end)
+		MakeToggle("Safe Mode Caps", function() return Config.SafeMode end, function(v) Config.SafeMode = v end)
+		MakeToggle("Compact Menu", function() return Config.CompactUi end, function(v)
+			Config.CompactUi = v
+			UiRefs.Panel.Size = v and UDim2.new(0, 305, 0, 235) or UDim2.new(0, 345, 0, 275)
+			UiRefs.Panel.Position = UDim2.new(0.5, v and -152 or -172, 0.5, v and -117 or -137)
+		end)
+		MakeButton("Ignore Locked Target", function(btn)
+			if V15.LockedPlayer then
+				V15.Blacklist[V15.LockedPlayer.UserId] = true
+				btn.Text = "Ignored: " .. V15.LockedPlayer.DisplayName
+				V15.LockedPlayer = nil
+				SaveConfig()
+			else
+				btn.Text = "No Target Locked"
+			end
+		end)
+		MakeButton("Clear Ignored List", function(btn)
+			table.clear(V15.Blacklist)
+			btn.Text = "Ignored List Cleared"
+			SaveConfig()
+		end)
+		MakeButton("Reset Current Profile", function(btn)
+			ApplyProfile(Config.ActiveProfile)
+			btn.Text = "Reset: " .. Config.ActiveProfile
+			SaveConfig()
+		end)
+		MakeButton("Unload Script Cleanly", function()
+			V15.Cleanup()
+		end)
+	end
+end
+
+RenderTab("Aim")
+-- Part 15: Draggable Mobile AIM & FIRE Touch Buttons
+local function BuildTouchControls()
+	local accent = GetAccentColor()
+
+	local aimBtn = Instance.new("TextButton")
+	aimBtn.Name = "AimBtn"
+	aimBtn.Size = UDim2.new(0, 62, 0, 62)
+	aimBtn.Position = UDim2.new(Config.AimBtnPos[1] or 0.82, -31, Config.AimBtnPos[2] or 0.56, -31)
+	aimBtn.BackgroundColor3 = accent
+	aimBtn.TextColor3 = Color3.fromRGB(10, 14, 12)
+	aimBtn.Font = Enum.Font.GothamBold
+	aimBtn.TextSize = 12
+	aimBtn.Text = "AIM"
+	aimBtn.Visible = Config.AimBtnVisible and Config.AimEnabled
+	aimBtn.Parent = UiRefs.Gui
+	Instance.new("UICorner", aimBtn).CornerRadius = UDim.new(1, 0)
+
+	UiRefs.AttachDrag(aimBtn, true, function(f)
+		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+		Config.AimBtnPos = {
+			math.clamp((f.AbsolutePosition.X + f.AbsoluteSize.X * 0.5) / math.max(vp.X, 1), 0.05, 0.95),
+			math.clamp((f.AbsolutePosition.Y + f.AbsoluteSize.Y * 0.5) / math.max(vp.Y, 1), 0.05, 0.95)
+		}
+		SaveConfig()
+	end)
+
+	aimBtn.MouseButton1Down:Connect(function()
+		if V15.DraggingControl then return end
+		V15.AimHolding = true
+		if Config.AimMode == "Toggle" then
+			V15.AimToggled = not V15.AimToggled
+		end
+	end)
+	aimBtn.MouseButton1Up:Connect(function()
+		V15.AimHolding = false
+	end)
+
+	local fireBtn = Instance.new("TextButton")
+	fireBtn.Name = "FireBtn"
+	fireBtn.Size = UDim2.new(0, 54, 0, 54)
+	fireBtn.Position = UDim2.new(Config.FireBtnPos[1] or 0.82, -27, Config.FireBtnPos[2] or 0.74, -27)
+	fireBtn.BackgroundColor3 = Color3.fromRGB(225, 80, 65)
+	fireBtn.BackgroundTransparency = 0.2
+	fireBtn.TextColor3 = Color3.new(1, 1, 1)
+	fireBtn.Font = Enum.Font.GothamBold
+	fireBtn.TextSize = 10
+	fireBtn.Text = "FIRE\nPOS"
+	fireBtn.Visible = Config.FireBtnVisible
+	fireBtn.Parent = UiRefs.Gui
+	Instance.new("UICorner", fireBtn).CornerRadius = UDim.new(1, 0)
+
+	UiRefs.AttachDrag(fireBtn, true, function(f)
+		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+		Config.FireBtnPos = {
+			math.clamp((f.AbsolutePosition.X + f.AbsoluteSize.X * 0.5) / math.max(vp.X, 1), 0.05, 0.95),
+			math.clamp((f.AbsolutePosition.Y + f.AbsoluteSize.Y * 0.5) / math.max(vp.Y, 1), 0.05, 0.95)
+		}
+		SaveConfig()
+	end)
+end
+
+BuildTouchControls()
+-- Part 16: Master Cleanup & Render Loop Startup
+local function CleanupV15()
+	pcall(function()
+		RunService:UnbindFromRenderStep(V15.RenderStepName)
+	end)
+	for _, c in ipairs(V15.Connections) do
+		pcall(function() c:Disconnect() end)
+	end
+	table.clear(V15.Connections)
+	for _, d in ipairs(V15.Drawings) do
+		pcall(function() d:Remove() end)
+	end
+	table.clear(V15.Drawings)
+	for _, g in ipairs(V15.Guis) do
+		pcall(function() g:Destroy() end)
+	end
+	table.clear(V15.Guis)
+	if V15.HooksInstalled and hookmetamethod then
+		if V15.OrigNamecall then
+			pcall(function() hookmetamethod(game, "__namecall", V15.OrigNamecall) end)
+		end
+		if V15.OrigIndex and Mouse then
+			pcall(function() hookmetamethod(Mouse, "__index", V15.OrigIndex) end)
+		end
+		V15.HooksInstalled = false
+	end
+end
+
+V15.Cleanup = CleanupV15
+if getgenv then
+	getgenv().FreneticV15_Cleanup = CleanupV15
+end
+
+pcall(function()
+	RunService:BindToRenderStep(V15.RenderStepName, Enum.RenderPriority.Camera.Value + 1, function(dt)
+		StepAimbot(dt)
+		StepTriggerBot()
+		StepEspAndHud(dt)
+	end)
+end)
