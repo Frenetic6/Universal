@@ -2471,7 +2471,7 @@ local Tabs = {
 				end)
 			end
 		end
-	}
+	},
 	{
 		Name = "ESP / Visuals",
 		Build = function()
