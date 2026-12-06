@@ -1,8 +1,6 @@
 -- ============================================================================
--- 1:1 MOBILE LUA REPLICA (BOOT SPLASH + LAUNCHER + BUILD LOADER + FEATURE HUB)
--- Custom Crimson/Obsidian Palette | No UI Name | No Premium | Single Script
+-- PART 1/18: SERVICES, SAFE EXECUTOR CONTAINER & GLOBAL STATE
 -- ============================================================================
-
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
@@ -14,7 +12,6 @@ local Stats = game:GetService("Stats")
 
 local LocalPlayer = Players.LocalPlayer
 
--- Resolve safe mobile executor GUI parent
 local function getUiParent()
 	local ok, hui = pcall(function()
 		return gethui and gethui()
@@ -33,9 +30,8 @@ end
 
 local UiParent = getUiParent()
 
--- Clean up previous instances on re-execute
 for _, old in ipairs(UiParent:GetChildren()) do
-	if old.Name == "MobileSuite_1to1" then
+	if old.Name == "MobileSuite_Pro10x" then
 		old:Destroy()
 	end
 end
@@ -45,24 +41,131 @@ for _, eff in ipairs(Lighting:GetChildren()) do
 	end
 end
 
+local App = {
+	DetectedPlaceId = game.PlaceId,
+	DetectedGameName = "RO-CAM",
+	SelectedGameName = "RO-CAM",
+	SelectedPlaceId = 17574618959,
+	DpiMultiplier = 1.0,
+	MenuAnimations = true,
+	MenuBlurEnabled = true,
+	AutoLoad = false,
+	HubLoaded = false,
+	IsLoadingBuild = false,
+	CurrentMainTab = "Aim",
+	CurrentSubTab = "Silent Aim",
+	CurrentGameFilter = "All",
+	Aim = {
+		CamLock = false,
+		CamSmooth = 4.0,
+		CamSticky = false,
+		CamFOV = 120,
+		ShowCamFOV = false,
+		CamVisibleOnly = false,
+		CamPrediction = false,
+		CamPredAmount = 0.10,
+		MouseLock = false,
+		MouseSmooth = 5.0,
+		MouseFOV = 100,
+		ShowMouseFOV = false,
+		SilentAim = false,
+		SilentFOV = 100,
+		ShowSilentFOV = false,
+		HitChance = 70,
+		MaxAngle = 15,
+		SilentMaxDist = 600,
+		RandomHit = false,
+		SelectedParts = {
+			Head = true,
+			Torso = false,
+			["Left Arm"] = false,
+			["Right Arm"] = false,
+			["Left Leg"] = false,
+			["Right Leg"] = false,
+		},
+		TeamCheck = true,
+		SkipSpawnProtected = true,
+		TargetBots = true,
+		RangeDummies = false,
+	},
+	Visuals = {
+		EnableESP = false,
+		Enemies = true,
+		Teammates = false,
+		Bots = false,
+		UseCategoryColors = true,
+		VisibleCheck = false,
+		UnitBudget = 16,
+		RefreshRate = 144,
+		EnableBox = true,
+		BoxDistance = 3000,
+		TextStyle = "Custom",
+		HealthBar = true,
+		AmmoBar = false,
+		Tracers = false,
+		TracerOrigin = "Bottom",
+		HeadDot = false,
+		DistanceFlag = true,
+		WeaponFlag = true,
+		HealthFlag = false,
+		EnableChams = false,
+		VisibleChams = true,
+		OccludedChams = true,
+		ChamsTransparency = 50,
+		MaterialChams = false,
+		CustomMaterial = "ForceField",
+	},
+	World = {
+		Fullbright = false,
+		NoFog = false,
+		ClockTime = 14,
+		GlobalShadows = true,
+		CustomSky = false,
+		SkyboxId = "",
+		SunAndMoon = true,
+		StarCount = 3000,
+		SunSize = 21,
+		MoonSize = 11,
+		WorldParticles = false,
+		ParticleKind = "Snow",
+		ParticleAmount = 1.0,
+		ParticleSize = 1.0,
+		FallSpeed = 1.0,
+		Wind = 0,
+		Area = 120,
+	},
+	GameMods = {
+		SpeedBoost = false,
+		WalkSpeed = 24,
+		JumpBoost = false,
+		JumpPower = 65,
+		LowGravity = false,
+		GravityVal = 110,
+		Crosshair = false,
+		InfStamina = false,
+		RadarPulse = false,
+	},
+}
 -- ============================================================================
--- CUSTOM COLOR PALETTE (Crimson / Obsidian Theme)
+-- PART 2/18: CUSTOM COLOR PALETTE & UI STYLING HELPERS
 -- ============================================================================
 local Theme = {
-	Base = Color3.fromRGB(11, 12, 17),
-	Panel = Color3.fromRGB(16, 18, 25),
-	Card = Color3.fromRGB(21, 24, 34),
-	Recessed = Color3.fromRGB(13, 15, 21),
-	Border = Color3.fromRGB(39, 43, 56),
-	BorderBright = Color3.fromRGB(62, 69, 88),
+	Base = Color3.fromRGB(10, 11, 16),
+	Panel = Color3.fromRGB(15, 17, 24),
+	Card = Color3.fromRGB(20, 23, 33),
+	Recessed = Color3.fromRGB(12, 14, 20),
+	Border = Color3.fromRGB(37, 42, 56),
+	BorderBright = Color3.fromRGB(62, 70, 92),
 	Accent = Color3.fromRGB(244, 63, 94),       -- Crimson Primary
-	AccentDark = Color3.fromRGB(112, 24, 43),
-	AccentText = Color3.fromRGB(251, 113, 133),
+	AccentDark = Color3.fromRGB(115, 22, 42),
+	AccentText = Color3.fromRGB(253, 118, 140),
+	PartRed = Color3.fromRGB(239, 68, 68),      -- Selected Body Part Red
+	PartRedDark = Color3.fromRGB(153, 27, 27),
 	Success = Color3.fromRGB(34, 197, 94),
 	Danger = Color3.fromRGB(239, 68, 68),
 	Warn = Color3.fromRGB(245, 158, 11),
-	Text = Color3.fromRGB(243, 244, 248),
-	Muted = Color3.fromRGB(134, 142, 158),
+	Text = Color3.fromRGB(244, 246, 250),
+	Muted = Color3.fromRGB(134, 143, 162),
 }
 
 local AccentListeners = {}
@@ -79,29 +182,6 @@ local function applyAccent(primary)
 	end
 end
 
--- ============================================================================
--- AUTOMATIC GAME DETECTOR
--- ============================================================================
-local KnownPlaceOverrides = {
-	-- Optional custom PlaceId mappings: [123456789] = "RO-CAM"
-}
-
-local DetectedPlaceId = game.PlaceId
-local DetectedGameName = KnownPlaceOverrides[DetectedPlaceId] or ("Place " .. tostring(DetectedPlaceId))
-local SelectedGameName = DetectedGameName
-local SelectedPlaceId = DetectedPlaceId
-
-local GamesCatalog = {
-	{ Name = "BloxStrike", PlaceId = 0, Build = "Keyless", Status = "Down" },
-	{ Name = "Voxel Wars", PlaceId = 0, Build = "Keyless", Status = "Working" },
-	{ Name = "Urban Reload", PlaceId = 0, Build = "Keyless", Status = "Working" },
-	{ Name = "TTK Testing", PlaceId = 0, Build = "Keyless", Status = "Down" },
-	{ Name = "Apocalypse Rising 2", PlaceId = 0, Build = "Keyless", Status = "Working" },
-}
-
--- ============================================================================
--- UI PRIMITIVE HELPERS
--- ============================================================================
 local function corner(inst, radius)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius or 8)
@@ -124,6 +204,18 @@ local function tween(obj, info, props)
 	return t
 end
 
+local function getResponsiveScale()
+	local cam = workspace.CurrentCamera
+	if not cam then return 1 end
+	local vp = cam.ViewportSize
+	if vp.X < 790 or vp.Y < 425 then
+		return math.clamp(math.min(vp.X / 815, vp.Y / 435), 0.72, 1)
+	end
+	return 1
+end
+-- ============================================================================
+-- PART 3/18: TOUCH/MOUSE DRAGGABLE ENGINE, ROOT GUI & TOAST NOTIFICATIONS
+-- ============================================================================
 local function makeDraggable(handle, target)
 	local dragging = false
 	local dragInput, dragStart, startPos
@@ -161,23 +253,8 @@ local function makeDraggable(handle, target)
 	end)
 end
 
-local function getResponsiveScale()
-	local cam = workspace.CurrentCamera
-	if not cam then return 1 end
-	local vp = cam.ViewportSize
-	if vp.X < 780 or vp.Y < 420 then
-		return math.clamp(math.min(vp.X / 810, vp.Y / 430), 0.72, 1)
-	end
-	return 1
-end
-
-local DpiMultiplier = 1.0
-local MenuAnimationsEnabled = true
-local MenuBlurEnabled = true
-
--- Root ScreenGui & Blur
 local RootGui = Instance.new("ScreenGui")
-RootGui.Name = "MobileSuite_1to1"
+RootGui.Name = "MobileSuite_Pro10x"
 RootGui.ResetOnSpawn = false
 RootGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 RootGui.IgnoreGuiInset = true
@@ -189,26 +266,34 @@ MenuBlur.Size = 10
 MenuBlur.Enabled = true
 MenuBlur.Parent = Lighting
 
--- Toast Notification Banner
 local Toast = Instance.new("Frame")
-Toast.Size = UDim2.new(0, 260, 0, 32)
-Toast.Position = UDim2.new(0.5, 0, 0, -44)
+Toast.Size = UDim2.new(0, 275, 0, 32)
+Toast.Position = UDim2.new(0.5, 0, 0, -46)
 Toast.AnchorPoint = Vector2.new(0.5, 0)
 Toast.BackgroundColor3 = Theme.Card
-Toast.ZIndex = 50
+Toast.ZIndex = 60
 Toast.Parent = RootGui
 corner(Toast, 8)
-local ToastStroke = stroke(Toast, Theme.Accent, 1.2)
+local ToastStroke = stroke(Toast, Theme.Accent, 1.3)
+
+local ToastDot = Instance.new("Frame")
+ToastDot.Size = UDim2.new(0, 7, 0, 7)
+ToastDot.Position = UDim2.new(0, 11, 0.5, -3.5)
+ToastDot.BackgroundColor3 = Theme.Accent
+ToastDot.ZIndex = 61
+ToastDot.Parent = Toast
+corner(ToastDot, 4)
 
 local ToastText = Instance.new("TextLabel")
-ToastText.Size = UDim2.new(1, -16, 1, 0)
-ToastText.Position = UDim2.new(0, 8, 0, 0)
+ToastText.Size = UDim2.new(1, -28, 1, 0)
+ToastText.Position = UDim2.new(0, 24, 0, 0)
 ToastText.BackgroundTransparency = 1
 ToastText.Text = ""
 ToastText.TextColor3 = Theme.Text
 ToastText.TextSize = 11
 ToastText.Font = Enum.Font.GothamMedium
-ToastText.ZIndex = 51
+ToastText.TextXAlignment = Enum.TextXAlignment.Left
+ToastText.ZIndex = 61
 ToastText.Parent = Toast
 
 local toastToken = 0
@@ -217,24 +302,114 @@ local function showToast(msg)
 	local myToken = toastToken
 	ToastText.Text = msg
 	ToastStroke.Color = Theme.Accent
+	ToastDot.BackgroundColor3 = Theme.Accent
 	tween(Toast, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Position = UDim2.new(0.5, 0, 0, 14),
 	})
 	task.delay(2.2, function()
 		if toastToken == myToken and Toast.Parent then
 			tween(Toast, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-				Position = UDim2.new(0.5, 0, 0, -44),
+				Position = UDim2.new(0.5, 0, 0, -46),
 			})
 		end
 	end)
 end
-
 -- ============================================================================
--- LOADING SCREEN 1: INITIAL BOOT & AUTOMATIC GAME DETECTOR SPLASH
+-- PART 4/18: 5 EXCLUSIVE GAMES CATALOG WITH PHOTOS & GAME DETECTOR
+-- ============================================================================
+local GamesCatalog = {
+	{
+		Name = "San Diego",
+		PlaceId = 14764438495,
+		ImageUrl = "rbxthumb://type=GameThumbnail&id=14764438495&w=768&h=432",
+		CardGradientA = Color3.fromRGB(245, 158, 11),
+		CardGradientB = Color3.fromRGB(17, 24, 39),
+		Tagline = "RP & City Mods",
+		Build = "Keyless",
+		Status = "Working",
+		DefaultPreset = { SpeedBoost = true, WalkSpeed = 28, InfStamina = true },
+	},
+	{
+		Name = "RO-CAM",
+		PlaceId = 17574618959,
+		ImageUrl = "rbxthumb://type=GameThumbnail&id=17574618959&w=768&h=432",
+		CardGradientA = Color3.fromRGB(56, 189, 248),
+		CardGradientB = Color3.fromRGB(15, 23, 42),
+		Tagline = "Bodycam Tactical",
+		Build = "Keyless",
+		Status = "Working",
+		DefaultPreset = { Crosshair = true, RadarPulse = true },
+	},
+	{
+		Name = "Degrade",
+		PlaceId = 16732694052,
+		ImageUrl = "rbxthumb://type=GameThumbnail&id=16732694052&w=768&h=432",
+		CardGradientA = Color3.fromRGB(239, 68, 68),
+		CardGradientB = Color3.fromRGB(24, 16, 24),
+		Tagline = "Arena Combat",
+		Build = "Keyless",
+		Status = "Working",
+		DefaultPreset = { LowGravity = true, GravityVal = 125, JumpBoost = true },
+	},
+	{
+		Name = "Urban Reload",
+		PlaceId = 17850641257,
+		ImageUrl = "rbxthumb://type=GameThumbnail&id=17850641257&w=768&h=432",
+		CardGradientA = Color3.fromRGB(139, 92, 246),
+		CardGradientB = Color3.fromRGB(19, 17, 34),
+		Tagline = "Street FPS",
+		Build = "Keyless",
+		Status = "Working",
+		DefaultPreset = { Crosshair = true, SpeedBoost = true, WalkSpeed = 22 },
+	},
+	{
+		Name = "Rob Rush",
+		PlaceId = 606849621,
+		ImageUrl = "rbxthumb://type=GameThumbnail&id=606849621&w=768&h=432",
+		CardGradientA = Color3.fromRGB(16, 185, 129),
+		CardGradientB = Color3.fromRGB(13, 27, 24),
+		Tagline = "Heist & Escape",
+		Build = "Keyless",
+		Status = "Working",
+		DefaultPreset = { SpeedBoost = true, WalkSpeed = 30, RadarPulse = true },
+	},
+}
+
+local function findGameEntry(name)
+	for _, entry in ipairs(GamesCatalog) do
+		if entry.Name == name then
+			return entry
+		end
+	end
+	return GamesCatalog[2] -- Default RO-CAM
+end
+
+local function detectGameFromServer()
+	local pid = game.PlaceId
+	for _, entry in ipairs(GamesCatalog) do
+		if entry.PlaceId == pid then
+			return entry.Name, pid
+		end
+	end
+	local ok, info = pcall(function()
+		return MarketplaceService:GetProductInfoAsync(pid, Enum.InfoType.Asset)
+	end)
+	if ok and info and info.Name then
+		local lower = string.lower(info.Name)
+		if string.find(lower, "san diego", 1, true) then return "San Diego", pid end
+		if string.find(lower, "ro-cam", 1, true) or string.find(lower, "rocam", 1, true) then return "RO-CAM", pid end
+		if string.find(lower, "degrade", 1, true) then return "Degrade", pid end
+		if string.find(lower, "urban reload", 1, true) then return "Urban Reload", pid end
+		if string.find(lower, "rob rush", 1, true) then return "Rob Rush", pid end
+	end
+	return "RO-CAM", pid
+end
+-- ============================================================================
+-- PART 5/18: LOADING SCREEN #1 - INITIAL BOOT & GAME DETECTOR SPLASH
 -- ============================================================================
 local BootSplash = Instance.new("Frame")
 BootSplash.Name = "BootSplash"
-BootSplash.Size = UDim2.new(0, 360, 0, 195)
+BootSplash.Size = UDim2.new(0, 370, 0, 200)
 BootSplash.Position = UDim2.new(0.5, 0, 0.5, 0)
 BootSplash.AnchorPoint = Vector2.new(0.5, 0.5)
 BootSplash.BackgroundColor3 = Theme.Base
@@ -242,37 +417,36 @@ BootSplash.BorderSizePixel = 0
 BootSplash.ZIndex = 30
 BootSplash.Parent = RootGui
 corner(BootSplash, 14)
-stroke(BootSplash, Theme.BorderBright, 1.2)
+stroke(BootSplash, Theme.BorderBright, 1.3)
 
 local BootScale = Instance.new("UIScale")
 BootScale.Scale = getResponsiveScale()
 BootScale.Parent = BootSplash
 
 local BootPulse = Instance.new("Frame")
-BootPulse.Size = UDim2.new(0, 42, 0, 42)
-BootPulse.Position = UDim2.new(0.5, -21, 0, 22)
+BootPulse.Size = UDim2.new(0, 44, 0, 44)
+BootPulse.Position = UDim2.new(0.5, -22, 0, 22)
 BootPulse.BackgroundColor3 = Theme.Panel
 BootPulse.ZIndex = 31
 BootPulse.Parent = BootSplash
-corner(BootPulse, 21)
+corner(BootPulse, 22)
 stroke(BootPulse, Theme.Accent, 1.8)
 
--- Drawn geometric emblem inside BootPulse (no missing glyph risk)
-local BootInnerDot = Instance.new("Frame")
-BootInnerDot.Size = UDim2.new(0, 14, 0, 14)
-BootInnerDot.Position = UDim2.new(0.5, -7, 0.5, -7)
-BootInnerDot.Rotation = 45
-BootInnerDot.BackgroundColor3 = Theme.Accent
-BootInnerDot.BorderSizePixel = 0
-BootInnerDot.ZIndex = 32
-BootInnerDot.Parent = BootPulse
-corner(BootInnerDot, 3)
+local BootDiamond = Instance.new("Frame")
+BootDiamond.Size = UDim2.new(0, 14, 0, 14)
+BootDiamond.Position = UDim2.new(0.5, -7, 0.5, -7)
+BootDiamond.Rotation = 45
+BootDiamond.BackgroundColor3 = Theme.Accent
+BootDiamond.BorderSizePixel = 0
+BootDiamond.ZIndex = 32
+BootDiamond.Parent = BootPulse
+corner(BootDiamond, 3)
 
 local BootTitle = Instance.new("TextLabel")
 BootTitle.Size = UDim2.new(1, -32, 0, 22)
-BootTitle.Position = UDim2.new(0, 16, 0, 74)
+BootTitle.Position = UDim2.new(0, 16, 0, 76)
 BootTitle.BackgroundTransparency = 1
-BootTitle.Text = "Initializing Environment..."
+BootTitle.Text = "Initializing Mobile Suite..."
 BootTitle.TextColor3 = Theme.Text
 BootTitle.TextSize = 15
 BootTitle.Font = Enum.Font.GothamBold
@@ -281,9 +455,9 @@ BootTitle.Parent = BootSplash
 
 local BootSub = Instance.new("TextLabel")
 BootSub.Size = UDim2.new(1, -32, 0, 18)
-BootSub.Position = UDim2.new(0, 16, 0, 98)
+BootSub.Position = UDim2.new(0, 16, 0, 100)
 BootSub.BackgroundTransparency = 1
-BootSub.Text = "Scanning active PlaceId & game metadata..."
+BootSub.Text = "Matching active PlaceId against 5 supported builds..."
 BootSub.TextColor3 = Theme.Muted
 BootSub.TextSize = 11
 BootSub.Font = Enum.Font.Gotham
@@ -292,7 +466,7 @@ BootSub.Parent = BootSplash
 
 local BootTrack = Instance.new("Frame")
 BootTrack.Size = UDim2.new(1, -48, 0, 8)
-BootTrack.Position = UDim2.new(0, 24, 0, 134)
+BootTrack.Position = UDim2.new(0, 24, 0, 136)
 BootTrack.BackgroundColor3 = Theme.Panel
 BootTrack.ZIndex = 31
 BootTrack.Parent = BootSplash
@@ -308,21 +482,20 @@ corner(BootFill, 4)
 
 local BootPct = Instance.new("TextLabel")
 BootPct.Size = UDim2.new(1, -48, 0, 16)
-BootPct.Position = UDim2.new(0, 24, 0, 148)
+BootPct.Position = UDim2.new(0, 24, 0, 152)
 BootPct.BackgroundTransparency = 1
-BootPct.Text = "0%  •  Mobile Touch Ready"
+BootPct.Text = "0%  •  Touch Controls Ready"
 BootPct.TextColor3 = Theme.Muted
 BootPct.TextSize = 10
 BootPct.Font = Enum.Font.GothamMedium
 BootPct.ZIndex = 31
 BootPct.Parent = BootSplash
-
 -- ============================================================================
--- 1. LAUNCHER WINDOW (1:1 Replica of Screenshots 1–3, Fixed Sidebar & Glyphs)
+-- PART 6/18: LAUNCHER FRAME, TOP BAR & LEFT VECTOR SIDEBAR (NO PREMIUM TAB)
 -- ============================================================================
 local Launcher = Instance.new("Frame")
 Launcher.Name = "Launcher"
-Launcher.Size = UDim2.new(0, 620, 0, 355)
+Launcher.Size = UDim2.new(0, 624, 0, 358)
 Launcher.Position = UDim2.new(0.5, 0, 0.5, 0)
 Launcher.AnchorPoint = Vector2.new(0.5, 0.5)
 Launcher.BackgroundColor3 = Theme.Base
@@ -331,13 +504,12 @@ Launcher.ClipsDescendants = true
 Launcher.Visible = false
 Launcher.Parent = RootGui
 corner(Launcher, 16)
-stroke(Launcher, Theme.Border, 1.2)
+stroke(Launcher, Theme.Border, 1.3)
 
 local LauncherScale = Instance.new("UIScale")
 LauncherScale.Scale = getResponsiveScale()
 LauncherScale.Parent = Launcher
 
--- Top Bar
 local LTopBar = Instance.new("Frame")
 LTopBar.Size = UDim2.new(1, 0, 0, 48)
 LTopBar.BackgroundTransparency = 1
@@ -351,9 +523,9 @@ LTopLine.BackgroundColor3 = Theme.Border
 LTopLine.BorderSizePixel = 0
 LTopLine.Parent = LTopBar
 
--- Top-Left Live Game Detector Pill (No UI brand name)
+-- Top-Left Live Game Detector Chip (No UI Brand Name)
 local LDetectedChip = Instance.new("Frame")
-LDetectedChip.Size = UDim2.new(0, 158, 0, 28)
+LDetectedChip.Size = UDim2.new(0, 160, 0, 28)
 LDetectedChip.Position = UDim2.new(0, 14, 0.5, -14)
 LDetectedChip.BackgroundColor3 = Theme.Panel
 LDetectedChip.Parent = LTopBar
@@ -371,7 +543,7 @@ local LChipText = Instance.new("TextLabel")
 LChipText.Size = UDim2.new(1, -24, 1, 0)
 LChipText.Position = UDim2.new(0, 21, 0, 0)
 LChipText.BackgroundTransparency = 1
-LChipText.Text = DetectedGameName
+LChipText.Text = App.SelectedGameName
 LChipText.TextColor3 = Theme.Text
 LChipText.TextSize = 11
 LChipText.Font = Enum.Font.GothamBold
@@ -379,7 +551,7 @@ LChipText.TextXAlignment = Enum.TextXAlignment.Left
 LChipText.TextTruncate = Enum.TextTruncate.AtEnd
 LChipText.Parent = LDetectedChip
 
--- Center Rounded Search Input
+-- Center Search Input
 local LSearchWrap = Instance.new("Frame")
 LSearchWrap.Size = UDim2.new(0, 250, 0, 30)
 LSearchWrap.Position = UDim2.new(0.5, -100, 0.5, -15)
@@ -402,7 +574,6 @@ LSearchBox.TextXAlignment = Enum.TextXAlignment.Left
 LSearchBox.ClearTextOnFocus = false
 LSearchBox.Parent = LSearchWrap
 
--- Top-Right Close Button (Crisp ASCII "X")
 local LCloseBtn = Instance.new("TextButton")
 LCloseBtn.Size = UDim2.new(0, 28, 0, 28)
 LCloseBtn.Position = UDim2.new(1, -40, 0.5, -14)
@@ -415,11 +586,8 @@ LCloseBtn.Parent = LTopBar
 corner(LCloseBtn, 8)
 stroke(LCloseBtn, Theme.Border, 1)
 
--- ============================================================================
--- LEFT SIDEBAR (Explicit Y Positioning + Custom-Drawn Vector Icons, No Premium)
--- ============================================================================
+-- Left Sidebar (4 Tabs: Home, Games, Activity, Settings)
 local LSidebar = Instance.new("Frame")
-LSidebar.Name = "Sidebar"
 LSidebar.Size = UDim2.new(0, 76, 1, -48)
 LSidebar.Position = UDim2.new(0, 0, 0, 48)
 LSidebar.BackgroundTransparency = 1
@@ -433,7 +601,6 @@ LSideLine.BorderSizePixel = 0
 LSideLine.Parent = LSidebar
 
 local LBody = Instance.new("Frame")
-LBody.Name = "Body"
 LBody.Size = UDim2.new(1, -76, 1, -48)
 LBody.Position = UDim2.new(0, 76, 0, 48)
 LBody.BackgroundTransparency = 1
@@ -447,10 +614,9 @@ local activeLauncherTab = "Home"
 local function drawSidebarIcon(holder, kind)
 	local parts = {}
 	if kind == "Home" then
-		-- Roof bar + house body
 		local roof = Instance.new("Frame")
-		roof.Size = UDim2.new(0, 12, 0, 12)
-		roof.Position = UDim2.new(0.5, -6, 0, 4)
+		roof.Size = UDim2.new(0, 11, 0, 11)
+		roof.Position = UDim2.new(0.5, -5.5, 0, 4)
 		roof.Rotation = 45
 		roof.BackgroundTransparency = 1
 		roof.Parent = holder
@@ -465,7 +631,6 @@ local function drawSidebarIcon(holder, kind)
 		table.insert(parts, rs)
 		table.insert(parts, bs)
 	elseif kind == "Games" then
-		-- 2x2 Grid squares
 		for gx = 0, 1 do
 			for gy = 0, 1 do
 				local sq = Instance.new("Frame")
@@ -474,12 +639,10 @@ local function drawSidebarIcon(holder, kind)
 				sq.BackgroundTransparency = 1
 				sq.Parent = holder
 				corner(sq, 1)
-				local s = stroke(sq, Theme.Muted, 1.4)
-				table.insert(parts, s)
+				table.insert(parts, stroke(sq, Theme.Muted, 1.4))
 			end
 		end
 	elseif kind == "Activity" then
-		-- 3 vertical equalizer/pulse bars
 		local heights = { 7, 13, 9 }
 		for i, h in ipairs(heights) do
 			local bar = Instance.new("Frame")
@@ -492,14 +655,13 @@ local function drawSidebarIcon(holder, kind)
 			table.insert(parts, bar)
 		end
 	elseif kind == "Settings" then
-		-- Gear ring + inner dot
 		local ring = Instance.new("Frame")
 		ring.Size = UDim2.new(0, 14, 0, 14)
 		ring.Position = UDim2.new(0.5, -7, 0, 4)
 		ring.BackgroundTransparency = 1
 		ring.Parent = holder
 		corner(ring, 7)
-		local rs = stroke(ring, Theme.Muted, 1.6)
+		table.insert(parts, stroke(ring, Theme.Muted, 1.6))
 
 		local dot = Instance.new("Frame")
 		dot.Size = UDim2.new(0, 4, 0, 4)
@@ -508,7 +670,6 @@ local function drawSidebarIcon(holder, kind)
 		dot.BorderSizePixel = 0
 		dot.Parent = holder
 		corner(dot, 2)
-		table.insert(parts, rs)
 		table.insert(parts, dot)
 	end
 	return parts
@@ -595,10 +756,9 @@ end
 bindAccent(function()
 	switchLauncherTab(activeLauncherTab)
 end)
-
--- ----------------------------------------------------------------------------
--- LAUNCHER PAGE 1: HOME
--- ----------------------------------------------------------------------------
+-- ============================================================================
+-- PART 7/18: LAUNCHER HOME PAGE (HERO CARD, LOAD BAR & QUICK ACTIONS)
+-- ============================================================================
 local HomePage = Instance.new("Frame")
 HomePage.Size = UDim2.new(1, 0, 1, 0)
 HomePage.BackgroundTransparency = 1
@@ -613,38 +773,50 @@ HPad.PaddingRight = UDim.new(0, 14)
 HPad.Parent = HomePage
 
 local HeroCard = Instance.new("Frame")
-HeroCard.Size = UDim2.new(1, 0, 0, 146)
+HeroCard.Size = UDim2.new(1, 0, 0, 148)
 HeroCard.BackgroundColor3 = Theme.Panel
 HeroCard.ClipsDescendants = true
 HeroCard.Parent = HomePage
 corner(HeroCard, 12)
 stroke(HeroCard, Theme.Border, 1)
 
+-- Themed gradient backdrop behind game photo so Hero always looks crisp
+local HeroArtBg = Instance.new("Frame")
+HeroArtBg.Size = UDim2.new(0.58, 0, 1, 0)
+HeroArtBg.Position = UDim2.new(0.42, 0, 0, 0)
+HeroArtBg.BackgroundColor3 = Theme.AccentDark
+HeroArtBg.BorderSizePixel = 0
+HeroArtBg.Parent = HeroCard
+
+local HeroArtGrad = Instance.new("UIGradient")
+HeroArtGrad.Color = ColorSequence.new(Theme.Panel, Theme.AccentDark)
+HeroArtGrad.Parent = HeroArtBg
+
 local HeroThumb = Instance.new("ImageLabel")
-HeroThumb.Size = UDim2.new(0.55, 0, 1, 0)
-HeroThumb.Position = UDim2.new(0.45, 0, 0, 0)
-HeroThumb.BackgroundColor3 = Theme.Card
+HeroThumb.Size = UDim2.new(0.56, 0, 1, 0)
+HeroThumb.Position = UDim2.new(0.44, 0, 0, 0)
+HeroThumb.BackgroundTransparency = 1
 HeroThumb.BorderSizePixel = 0
 HeroThumb.ScaleType = Enum.ScaleType.Crop
-HeroThumb.Image = "rbxthumb://type=GameThumbnail&id=" .. tostring(DetectedPlaceId) .. "&w=768&h=432"
+HeroThumb.Image = findGameEntry(App.SelectedGameName).ImageUrl
 HeroThumb.Parent = HeroCard
 
 local ThumbFade = Instance.new("UIGradient")
 ThumbFade.Transparency = NumberSequence.new({
 	NumberSequenceKeypoint.new(0.0, 1.0),
-	NumberSequenceKeypoint.new(0.30, 0.25),
-	NumberSequenceKeypoint.new(1.0, 0.12),
+	NumberSequenceKeypoint.new(0.28, 0.22),
+	NumberSequenceKeypoint.new(1.0, 0.10),
 })
 ThumbFade.Parent = HeroThumb
 
 local ThumbCornerBadge = Instance.new("TextLabel")
-ThumbCornerBadge.Size = UDim2.new(0, 165, 0, 26)
-ThumbCornerBadge.Position = UDim2.new(1, -175, 0, 10)
+ThumbCornerBadge.Size = UDim2.new(0, 175, 0, 26)
+ThumbCornerBadge.Position = UDim2.new(1, -185, 0, 10)
 ThumbCornerBadge.BackgroundTransparency = 1
-ThumbCornerBadge.Text = string.upper(SelectedGameName)
+ThumbCornerBadge.Text = string.upper(App.SelectedGameName)
 ThumbCornerBadge.TextColor3 = Color3.new(1, 1, 1)
-ThumbCornerBadge.TextStrokeTransparency = 0.45
-ThumbCornerBadge.TextSize = 14
+ThumbCornerBadge.TextStrokeTransparency = 0.4
+ThumbCornerBadge.TextSize = 15
 ThumbCornerBadge.Font = Enum.Font.GothamBlack
 ThumbCornerBadge.TextXAlignment = Enum.TextXAlignment.Right
 ThumbCornerBadge.TextTruncate = Enum.TextTruncate.AtEnd
@@ -710,12 +882,11 @@ local HeroGameTitle = Instance.new("TextLabel")
 HeroGameTitle.Size = UDim2.new(0.62, 0, 0, 20)
 HeroGameTitle.Position = UDim2.new(0, 14, 0, 84)
 HeroGameTitle.BackgroundTransparency = 1
-HeroGameTitle.Text = SelectedGameName
+HeroGameTitle.Text = App.SelectedGameName
 HeroGameTitle.TextColor3 = Theme.Text
 HeroGameTitle.TextSize = 14
 HeroGameTitle.Font = Enum.Font.GothamBold
 HeroGameTitle.TextXAlignment = Enum.TextXAlignment.Left
-HeroGameTitle.TextTruncate = Enum.TextTruncate.AtEnd
 HeroGameTitle.Parent = HeroCard
 
 local HeroMeta = Instance.new("TextLabel")
@@ -731,7 +902,7 @@ HeroMeta.Parent = HeroCard
 
 local ActionBar = Instance.new("Frame")
 ActionBar.Size = UDim2.new(1, 0, 0, 52)
-ActionBar.Position = UDim2.new(0, 0, 0, 155)
+ActionBar.Position = UDim2.new(0, 0, 0, 156)
 ActionBar.BackgroundColor3 = Theme.Panel
 ActionBar.Parent = HomePage
 corner(ActionBar, 12)
@@ -764,22 +935,20 @@ end)
 
 local DetectedCaption = Instance.new("TextLabel")
 DetectedCaption.Size = UDim2.new(1, 0, 0, 18)
-DetectedCaption.Position = UDim2.new(0, 0, 0, 214)
+DetectedCaption.Position = UDim2.new(0, 0, 0, 215)
 DetectedCaption.BackgroundTransparency = 1
-DetectedCaption.Text = "Detected " .. SelectedGameName .. ". Press Load when you are ready."
+DetectedCaption.Text = "Detected " .. App.SelectedGameName .. ". Press Load when you are ready."
 DetectedCaption.TextColor3 = Theme.Muted
 DetectedCaption.TextSize = 11
 DetectedCaption.Font = Enum.Font.Gotham
 DetectedCaption.Parent = HomePage
 
--- Bottom 4-Button Row (Explicit X placement, crisp labels)
 local BottomGridWrap = Instance.new("Frame")
 BottomGridWrap.Size = UDim2.new(1, 0, 0, 38)
-BottomGridWrap.Position = UDim2.new(0, 0, 0, 239)
+BottomGridWrap.Position = UDim2.new(0, 0, 0, 240)
 BottomGridWrap.BackgroundTransparency = 1
 BottomGridWrap.Parent = HomePage
 
-local autoLoadState = false
 local bottomBtns = {}
 local quickDefs = {
 	{ Key = "AutoLoad", Text = "Auto load" },
@@ -805,9 +974,9 @@ end
 
 bottomBtns["Website"].Btn.MouseButton1Click:Connect(function()
 	pcall(function()
-		if setclipboard then setclipboard("https://roblox.com/games/" .. tostring(SelectedPlaceId)) end
+		if setclipboard then setclipboard("https://roblox.com/games/" .. tostring(App.SelectedPlaceId)) end
 	end)
-	showToast("Copied game URL to clipboard")
+	showToast("Copied game link to clipboard")
 end)
 
 bottomBtns["Discord"].Btn.MouseButton1Click:Connect(function()
@@ -816,10 +985,9 @@ bottomBtns["Discord"].Btn.MouseButton1Click:Connect(function()
 	end)
 	showToast("Copied invite link to clipboard")
 end)
-
--- ----------------------------------------------------------------------------
--- LAUNCHER PAGE 2: GAMES LIBRARY
--- ----------------------------------------------------------------------------
+-- ============================================================================
+-- PART 8/18: LAUNCHER GAMES TAB (SAN DIEGO, RO-CAM, DEGRADE, URBAN RELOAD, ROB RUSH)
+-- ============================================================================
 local GamesPage = Instance.new("Frame")
 GamesPage.Size = UDim2.new(1, 0, 1, 0)
 GamesPage.BackgroundTransparency = 1
@@ -848,7 +1016,7 @@ local GSub = Instance.new("TextLabel")
 GSub.Size = UDim2.new(0.5, 0, 0, 16)
 GSub.Position = UDim2.new(0, 0, 0, 22)
 GSub.BackgroundTransparency = 1
-GSub.Text = "6 builds in your library"
+GSub.Text = "5 builds in your library"
 GSub.TextColor3 = Theme.Muted
 GSub.TextSize = 11
 GSub.Font = Enum.Font.Gotham
@@ -887,7 +1055,23 @@ GamesScroll.ScrollBarImageColor3 = Theme.Accent
 GamesScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 GamesScroll.Parent = GamesPage
 
-local currentGameFilter = "All"
+local function selectGameProfile(item)
+	App.SelectedGameName = item.Name
+	App.SelectedPlaceId = item.PlaceId
+	LChipText.Text = item.Name
+	HeroGameTitle.Text = item.Name
+	HeroThumb.Image = item.ImageUrl
+	HeroArtBg.BackgroundColor3 = item.CardGradientA
+	HeroArtGrad.Color = ColorSequence.new(Theme.Panel, item.CardGradientA:Lerp(Theme.Base, 0.45))
+	ThumbCornerBadge.Text = string.upper(item.Name)
+	DetectedCaption.Text = "Detected " .. item.Name .. ". Press Load when you are ready."
+
+	-- Apply game-specific preset flags
+	for k, v in pairs(item.DefaultPreset) do
+		App.GameMods[k] = v
+	end
+end
+
 local function renderGamesGrid()
 	for _, ch in ipairs(GamesScroll:GetChildren()) do
 		if ch:IsA("TextButton") then ch:Destroy() end
@@ -896,40 +1080,63 @@ local function renderGamesGrid()
 	local count = 0
 	for _, item in ipairs(GamesCatalog) do
 		local matchesSearch = (q == "" or string.find(string.lower(item.Name), q, 1, true))
-		local matchesFilter = (currentGameFilter == "All" or item.Status == "Working")
+		local matchesFilter = (App.CurrentGameFilter == "All" or item.Status == "Working")
 		if matchesSearch and matchesFilter then
 			local colIdx = count % 3
 			local rowIdx = math.floor(count / 3)
 			count += 1
 
 			local card = Instance.new("TextButton")
-			card.Size = UDim2.new(0.333, -6, 0, 108)
-			card.Position = UDim2.new(colIdx * 0.333, colIdx * 3, 0, rowIdx * 116)
-			card.BackgroundColor3 = Theme.Panel
+			card.Size = UDim2.new(0.333, -6, 0, 110)
+			card.Position = UDim2.new(colIdx * 0.333, colIdx * 3, 0, rowIdx * 118)
+			card.BackgroundColor3 = item.CardGradientB
 			card.Text = ""
 			card.ClipsDescendants = true
 			card.Parent = GamesScroll
 			corner(card, 10)
-			stroke(card, (item.Name == SelectedGameName) and Theme.Accent or Theme.Border, 1)
+			stroke(card, (item.Name == App.SelectedGameName) and Theme.Accent or Theme.Border, (item.Name == App.SelectedGameName) and 1.5 or 1)
 
+			-- Rich themed graphic base layer (ensures every card has vivid artwork)
+			local artLayer = Instance.new("Frame")
+			artLayer.Size = UDim2.new(1, 0, 1, 0)
+			artLayer.BackgroundColor3 = item.CardGradientA
+			artLayer.BorderSizePixel = 0
+			artLayer.Parent = card
+
+			local artGrad = Instance.new("UIGradient")
+			artGrad.Rotation = 135
+			artGrad.Color = ColorSequence.new(item.CardGradientA:Lerp(Theme.Base, 0.35), item.CardGradientB)
+			artGrad.Parent = artLayer
+
+			-- Game Thumbnail Photo Layer
 			local bgImg = Instance.new("ImageLabel")
 			bgImg.Size = UDim2.new(1, 0, 1, 0)
 			bgImg.BackgroundTransparency = 1
 			bgImg.ScaleType = Enum.ScaleType.Crop
-			bgImg.Image = "rbxthumb://type=GameThumbnail&id=" .. tostring((item.PlaceId > 0) and item.PlaceId or DetectedPlaceId) .. "&w=480&h=270"
-			bgImg.ImageTransparency = 0.32
+			bgImg.Image = item.ImageUrl
+			bgImg.ImageTransparency = 0.18
 			bgImg.Parent = card
 
-			local grad = Instance.new("UIGradient")
-			grad.Rotation = 90
-			grad.Color = ColorSequence.new(Color3.fromRGB(28, 32, 46), Color3.fromRGB(11, 12, 17))
-			grad.Parent = bgImg
+			local darkOverlay = Instance.new("Frame")
+			darkOverlay.Size = UDim2.new(1, 0, 1, 0)
+			darkOverlay.BackgroundColor3 = Color3.new(0, 0, 0)
+			darkOverlay.BorderSizePixel = 0
+			darkOverlay.Parent = card
+
+			local fadeGrad = Instance.new("UIGradient")
+			fadeGrad.Rotation = 90
+			fadeGrad.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0.0, 0.72),
+				NumberSequenceKeypoint.new(0.55, 0.42),
+				NumberSequenceKeypoint.new(1.0, 0.12),
+			})
+			fadeGrad.Parent = darkOverlay
 
 			local freeTag = Instance.new("TextLabel")
 			freeTag.Size = UDim2.new(0, 44, 0, 17)
 			freeTag.Position = UDim2.new(0, 8, 0, 8)
 			freeTag.BackgroundColor3 = Theme.Base
-			freeTag.BackgroundTransparency = 0.2
+			freeTag.BackgroundTransparency = 0.15
 			freeTag.Text = "FREE"
 			freeTag.TextColor3 = Theme.AccentText
 			freeTag.TextSize = 9
@@ -937,16 +1144,27 @@ local function renderGamesGrid()
 			freeTag.Parent = card
 			corner(freeTag, 8)
 
+			local modeBadge = Instance.new("TextLabel")
+			modeBadge.Size = UDim2.new(0, 86, 0, 16)
+			modeBadge.Position = UDim2.new(1, -92, 0, 8)
+			modeBadge.BackgroundColor3 = Theme.Base
+			modeBadge.BackgroundTransparency = 0.25
+			modeBadge.Text = item.Tagline
+			modeBadge.TextColor3 = Theme.Text
+			modeBadge.TextSize = 8
+			modeBadge.Font = Enum.Font.GothamMedium
+			modeBadge.Parent = card
+			corner(modeBadge, 6)
+
 			local cTitle = Instance.new("TextLabel")
 			cTitle.Size = UDim2.new(1, -14, 0, 18)
 			cTitle.Position = UDim2.new(0, 8, 1, -34)
 			cTitle.BackgroundTransparency = 1
 			cTitle.Text = item.Name
 			cTitle.TextColor3 = Theme.Text
-			cTitle.TextSize = 11
+			cTitle.TextSize = 12
 			cTitle.Font = Enum.Font.GothamBold
 			cTitle.TextXAlignment = Enum.TextXAlignment.Left
-			cTitle.TextTruncate = Enum.TextTruncate.AtEnd
 			cTitle.Parent = card
 
 			local cSub = Instance.new("TextLabel")
@@ -954,29 +1172,27 @@ local function renderGamesGrid()
 			cSub.Position = UDim2.new(0, 8, 1, -18)
 			cSub.BackgroundTransparency = 1
 			cSub.Text = item.Build .. "  •  " .. item.Status
-			cSub.TextColor3 = (item.Status == "Working") and Theme.Muted or Theme.Danger
+			cSub.TextColor3 = Theme.Success
 			cSub.TextSize = 9
-			cSub.Font = Enum.Font.Gotham
+			cSub.Font = Enum.Font.GothamMedium
 			cSub.TextXAlignment = Enum.TextXAlignment.Left
 			cSub.Parent = card
 
 			card.MouseButton1Click:Connect(function()
-				SelectedGameName = item.Name
-				HeroGameTitle.Text = SelectedGameName
-				ThumbCornerBadge.Text = string.upper(SelectedGameName)
-				DetectedCaption.Text = "Detected " .. SelectedGameName .. ". Press Load when you are ready."
+				selectGameProfile(item)
 				switchLauncherTab("Home")
 				renderGamesGrid()
+				showToast("Selected " .. item.Name)
 			end)
 		end
 	end
 	local rows = math.max(1, math.ceil(count / 3))
-	GamesScroll.CanvasSize = UDim2.new(0, 0, 0, rows * 116)
+	GamesScroll.CanvasSize = UDim2.new(0, 0, 0, rows * 118)
 	GSub.Text = tostring(count) .. " builds in your library"
 end
 
 FilterAll.MouseButton1Click:Connect(function()
-	currentGameFilter = "All"
+	App.CurrentGameFilter = "All"
 	FilterAll.BackgroundColor3 = Theme.Accent
 	FilterAll.TextColor3 = Color3.new(1, 1, 1)
 	FilterWorking.BackgroundColor3 = Theme.Panel
@@ -985,7 +1201,7 @@ FilterAll.MouseButton1Click:Connect(function()
 end)
 
 FilterWorking.MouseButton1Click:Connect(function()
-	currentGameFilter = "Working"
+	App.CurrentGameFilter = "Working"
 	FilterWorking.BackgroundColor3 = Theme.Accent
 	FilterWorking.TextColor3 = Color3.new(1, 1, 1)
 	FilterAll.BackgroundColor3 = Theme.Panel
@@ -994,7 +1210,7 @@ FilterWorking.MouseButton1Click:Connect(function()
 end)
 
 bindAccent(function()
-	if currentGameFilter == "All" then
+	if App.CurrentGameFilter == "All" then
 		FilterAll.BackgroundColor3 = Theme.Accent
 	else
 		FilterWorking.BackgroundColor3 = Theme.Accent
@@ -1007,10 +1223,9 @@ LSearchBox:GetPropertyChangedSignal("Text"):Connect(function()
 	end
 	renderGamesGrid()
 end)
-
--- ----------------------------------------------------------------------------
--- LAUNCHER PAGE 3: ACTIVITY
--- ----------------------------------------------------------------------------
+-- ============================================================================
+-- PART 9/18: LAUNCHER ACTIVITY & DEVICE SETTINGS PAGES
+-- ============================================================================
 local ActivityPage = Instance.new("Frame")
 ActivityPage.Size = UDim2.new(1, 0, 1, 0)
 ActivityPage.BackgroundTransparency = 1
@@ -1035,7 +1250,7 @@ ATitle.TextXAlignment = Enum.TextXAlignment.Left
 ATitle.Parent = ActivityPage
 
 local ACard = Instance.new("Frame")
-ACard.Size = UDim2.new(1, 0, 0, 82)
+ACard.Size = UDim2.new(1, 0, 0, 96)
 ACard.Position = UDim2.new(0, 0, 0, 32)
 ACard.BackgroundColor3 = Theme.Panel
 ACard.Parent = ActivityPage
@@ -1046,17 +1261,15 @@ local AText = Instance.new("TextLabel")
 AText.Size = UDim2.new(1, -24, 1, -16)
 AText.Position = UDim2.new(0, 12, 0, 8)
 AText.BackgroundTransparency = 1
-AText.Text = "Game Detector Active\nScanning current server..."
+AText.Text = "Game Detector Active\nSupported Library: San Diego, RO-CAM, Degrade, Urban Reload, Rob Rush"
 AText.TextColor3 = Theme.Text
 AText.TextSize = 12
 AText.Font = Enum.Font.Gotham
+AText.TextWrapped = true
 AText.TextXAlignment = Enum.TextXAlignment.Left
 AText.TextYAlignment = Enum.TextYAlignment.Top
 AText.Parent = ACard
 
--- ----------------------------------------------------------------------------
--- LAUNCHER PAGE 4: SETTINGS (2-Card Split)
--- ----------------------------------------------------------------------------
 local LSettingsPage = Instance.new("Frame")
 LSettingsPage.Size = UDim2.new(1, 0, 1, 0)
 LSettingsPage.BackgroundTransparency = 1
@@ -1185,7 +1398,7 @@ end
 createPillToggle(SLeftCard, 14, "Remember key", true)
 createPillToggle(SLeftCard, 56, "Select my game", true)
 local setAutoLoadSwitch = createPillToggle(SLeftCard, 98, "Auto load", false, function(v)
-	autoLoadState = v
+	App.AutoLoad = v
 	bottomBtns["AutoLoad"].Stroke.Color = v and Theme.Accent or Theme.Border
 	bottomBtns["AutoLoad"].Btn.TextColor3 = v and Theme.AccentText or Theme.Text
 end)
@@ -1207,7 +1420,7 @@ AccentLbl.TextXAlignment = Enum.TextXAlignment.Left
 AccentLbl.Parent = AccentRow
 
 local paletteOptions = {
-	Color3.fromRGB(244, 63, 94),   -- Crimson (Default)
+	Color3.fromRGB(244, 63, 94),   -- Crimson
 	Color3.fromRGB(139, 92, 246),  -- Violet
 	Color3.fromRGB(16, 185, 129),  -- Emerald
 	Color3.fromRGB(245, 158, 11),  -- Amber
@@ -1227,11 +1440,11 @@ for i, col in ipairs(paletteOptions) do
 end
 
 bottomBtns["AutoLoad"].Btn.MouseButton1Click:Connect(function()
-	autoLoadState = not autoLoadState
-	setAutoLoadSwitch(autoLoadState)
-	bottomBtns["AutoLoad"].Stroke.Color = autoLoadState and Theme.Accent or Theme.Border
-	bottomBtns["AutoLoad"].Btn.TextColor3 = autoLoadState and Theme.AccentText or Theme.Text
-	showToast(autoLoadState and "Auto load enabled" or "Auto load disabled")
+	App.AutoLoad = not App.AutoLoad
+	setAutoLoadSwitch(App.AutoLoad)
+	bottomBtns["AutoLoad"].Stroke.Color = App.AutoLoad and Theme.Accent or Theme.Border
+	bottomBtns["AutoLoad"].Btn.TextColor3 = App.AutoLoad and Theme.AccentText or Theme.Text
+	showToast(App.AutoLoad and "Auto load enabled" or "Auto load disabled")
 end)
 
 bottomBtns["Rejoin"].Btn.MouseButton1Click:Connect(function()
@@ -1247,50 +1460,49 @@ bottomBtns["Rejoin"].Btn.MouseButton1Click:Connect(function()
 end)
 
 switchLauncherTab("Home")
-
 -- ============================================================================
--- LOADING SCREEN 2: BUILD INJECTION TRANSITION (ON "LOAD >" CLICK)
+-- PART 10/18: LOADING SCREEN #2 - BUILD INJECTION TRANSITION SCREEN
 -- ============================================================================
 local BuildLoader = Instance.new("Frame")
 BuildLoader.Name = "BuildLoader"
-BuildLoader.Size = UDim2.new(0, 420, 0, 210)
+BuildLoader.Size = UDim2.new(0, 426, 0, 214)
 BuildLoader.Position = UDim2.new(0.5, 0, 0.5, 0)
 BuildLoader.AnchorPoint = Vector2.new(0.5, 0.5)
 BuildLoader.BackgroundColor3 = Theme.Base
 BuildLoader.BorderSizePixel = 0
+BuildLoader.ClipsDescendants = true
 BuildLoader.Visible = false
 BuildLoader.ZIndex = 35
 BuildLoader.Parent = RootGui
 corner(BuildLoader, 14)
-local BuildLoaderStroke = stroke(BuildLoader, Theme.Accent, 1.4)
+local BuildLoaderStroke = stroke(BuildLoader, Theme.Accent, 1.5)
 
 local BuildLoaderScale = Instance.new("UIScale")
 BuildLoaderScale.Scale = getResponsiveScale()
 BuildLoaderScale.Parent = BuildLoader
 
 local BBanner = Instance.new("ImageLabel")
-BBanner.Size = UDim2.new(1, 0, 0, 72)
+BBanner.Size = UDim2.new(1, 0, 0, 76)
 BBanner.BackgroundColor3 = Theme.Panel
 BBanner.BorderSizePixel = 0
 BBanner.ScaleType = Enum.ScaleType.Crop
-BBanner.Image = "rbxthumb://type=GameThumbnail&id=" .. tostring(DetectedPlaceId) .. "&w=768&h=432"
+BBanner.Image = findGameEntry(App.SelectedGameName).ImageUrl
 BBanner.ZIndex = 36
 BBanner.Parent = BuildLoader
-corner(BBanner, 14)
 
 local BGrad = Instance.new("UIGradient")
 BGrad.Rotation = 90
 BGrad.Transparency = NumberSequence.new({
-	NumberSequenceKeypoint.new(0.0, 0.25),
+	NumberSequenceKeypoint.new(0.0, 0.22),
 	NumberSequenceKeypoint.new(1.0, 1.0),
 })
 BGrad.Parent = BBanner
 
 local BGameTitle = Instance.new("TextLabel")
 BGameTitle.Size = UDim2.new(1, -32, 0, 24)
-BGameTitle.Position = UDim2.new(0, 16, 0, 80)
+BGameTitle.Position = UDim2.new(0, 16, 0, 82)
 BGameTitle.BackgroundTransparency = 1
-BGameTitle.Text = "Loading Build: " .. SelectedGameName
+BGameTitle.Text = "Loading Build: " .. App.SelectedGameName
 BGameTitle.TextColor3 = Theme.Text
 BGameTitle.TextSize = 15
 BGameTitle.Font = Enum.Font.GothamBold
@@ -1300,7 +1512,7 @@ BGameTitle.Parent = BuildLoader
 
 local BStepLbl = Instance.new("TextLabel")
 BStepLbl.Size = UDim2.new(1, -32, 0, 18)
-BStepLbl.Position = UDim2.new(0, 16, 0, 106)
+BStepLbl.Position = UDim2.new(0, 16, 0, 108)
 BStepLbl.BackgroundTransparency = 1
 BStepLbl.Text = "Preparing modules..."
 BStepLbl.TextColor3 = Theme.Muted
@@ -1312,7 +1524,7 @@ BStepLbl.Parent = BuildLoader
 
 local BTrack = Instance.new("Frame")
 BTrack.Size = UDim2.new(1, -32, 0, 10)
-BTrack.Position = UDim2.new(0, 16, 0, 138)
+BTrack.Position = UDim2.new(0, 16, 0, 140)
 BTrack.BackgroundColor3 = Theme.Panel
 BTrack.ZIndex = 37
 BTrack.Parent = BuildLoader
@@ -1328,7 +1540,7 @@ corner(BFill, 5)
 
 local BPctLbl = Instance.new("TextLabel")
 BPctLbl.Size = UDim2.new(1, -32, 0, 18)
-BPctLbl.Position = UDim2.new(0, 16, 0, 156)
+BPctLbl.Position = UDim2.new(0, 16, 0, 158)
 BPctLbl.BackgroundTransparency = 1
 BPctLbl.Text = "0%"
 BPctLbl.TextColor3 = Theme.AccentText
@@ -1337,13 +1549,12 @@ BPctLbl.Font = Enum.Font.GothamBold
 BPctLbl.TextXAlignment = Enum.TextXAlignment.Right
 BPctLbl.ZIndex = 37
 BPctLbl.Parent = BuildLoader
-
 -- ============================================================================
--- 2. SECOND UI: TWO-COLUMN FEATURE HUB (Fixed Sub-Tabs & Crisp Mobile Layout)
+-- PART 11/18: SECOND UI SHELL (HEADER, TABS, COLUMNS, FOV CIRCLES & OVERLAYS)
 -- ============================================================================
 local Hub = Instance.new("Frame")
 Hub.Name = "FeatureHub"
-Hub.Size = UDim2.new(0, 500, 0, 400)
+Hub.Size = UDim2.new(0, 508, 0, 408)
 Hub.Position = UDim2.new(0.5, 0, 0.5, 0)
 Hub.AnchorPoint = Vector2.new(0.5, 0.5)
 Hub.BackgroundColor3 = Theme.Base
@@ -1351,14 +1562,13 @@ Hub.BorderSizePixel = 0
 Hub.ClipsDescendants = true
 Hub.Visible = false
 Hub.Parent = RootGui
-corner(Hub, 4)
-stroke(Hub, Theme.BorderBright, 1.2)
+corner(Hub, 6)
+stroke(Hub, Theme.BorderBright, 1.3)
 
 local HubScale = Instance.new("UIScale")
 HubScale.Scale = getResponsiveScale()
 HubScale.Parent = Hub
 
--- Top Bar (Live Detected Game Indicator on Left + Search & Minimize on Right)
 local HTop = Instance.new("Frame")
 HTop.Size = UDim2.new(1, 0, 0, 30)
 HTop.BackgroundColor3 = Theme.Panel
@@ -1368,7 +1578,7 @@ makeDraggable(HTop, Hub)
 
 local HTopGrad = Instance.new("UIGradient")
 HTopGrad.Rotation = 90
-HTopGrad.Color = ColorSequence.new(Color3.fromRGB(28, 31, 42), Color3.fromRGB(14, 16, 22))
+HTopGrad.Color = ColorSequence.new(Color3.fromRGB(28, 32, 44), Color3.fromRGB(14, 16, 22))
 HTopGrad.Parent = HTop
 
 local HTopDot = Instance.new("Frame")
@@ -1379,10 +1589,10 @@ HTopDot.Parent = HTop
 corner(HTopDot, 3)
 
 local HTopGameLbl = Instance.new("TextLabel")
-HTopGameLbl.Size = UDim2.new(1, -195, 1, 0)
+HTopGameLbl.Size = UDim2.new(1, -200, 1, 0)
 HTopGameLbl.Position = UDim2.new(0, 22, 0, 0)
 HTopGameLbl.BackgroundTransparency = 1
-HTopGameLbl.Text = SelectedGameName
+HTopGameLbl.Text = App.SelectedGameName .. "  •  Keyless"
 HTopGameLbl.TextColor3 = Theme.Text
 HTopGameLbl.TextSize = 11
 HTopGameLbl.Font = Enum.Font.GothamBold
@@ -1424,7 +1634,7 @@ HMinBtn.Parent = HTop
 corner(HMinBtn, 3)
 stroke(HMinBtn, Theme.Border, 1)
 
--- 4 Main Top Tabs (Explicit 0.25 X offsets — no UIGridLayout overflow)
+-- 4 Main Top Tabs (Aim | Visuals | World | Settings)
 local MainTabsBar = Instance.new("Frame")
 MainTabsBar.Size = UDim2.new(1, 0, 0, 28)
 MainTabsBar.Position = UDim2.new(0, 0, 0, 30)
@@ -1441,7 +1651,6 @@ InnerContainer.ClipsDescendants = true
 InnerContainer.Parent = Hub
 stroke(InnerContainer, Theme.Border, 1)
 
--- Sub-Tab Strip (Explicit X coordinates — never overflows outside UI)
 local SubTabsBar = Instance.new("Frame")
 SubTabsBar.Size = UDim2.new(1, 0, 0, 28)
 SubTabsBar.Position = UDim2.new(0, 0, 0, 0)
@@ -1468,7 +1677,7 @@ ColumnsScroll.Parent = InnerContainer
 
 local ColPad = Instance.new("UIPadding")
 ColPad.PaddingTop = UDim.new(0, 8)
-ColPad.PaddingBottom = UDim.new(0, 12)
+ColPad.PaddingBottom = UDim.new(0, 14)
 ColPad.PaddingLeft = UDim.new(0, 8)
 ColPad.PaddingRight = UDim.new(0, 8)
 ColPad.Parent = ColumnsScroll
@@ -1499,12 +1708,12 @@ RightColList.Parent = RightCol
 
 local function syncScrollCanvas()
 	local maxY = math.max(LeftColList.AbsoluteContentSize.Y, RightColList.AbsoluteContentSize.Y)
-	ColumnsScroll.CanvasSize = UDim2.new(0, 0, 0, maxY + 24)
+	ColumnsScroll.CanvasSize = UDim2.new(0, 0, 0, maxY + 26)
 end
 LeftColList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(syncScrollCanvas)
 RightColList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(syncScrollCanvas)
 
--- Top-Right Live Watermark Pill (Auto-sized so text NEVER truncates or repeats)
+-- Top-Right Auto-Sized Watermark Pill
 local StatusPill = Instance.new("Frame")
 StatusPill.Name = "WatermarkPill"
 StatusPill.Size = UDim2.new(0, 0, 0, 24)
@@ -1514,33 +1723,28 @@ StatusPill.Position = UDim2.new(1, -16, 0, 56)
 StatusPill.BackgroundColor3 = Theme.Panel
 StatusPill.Visible = false
 StatusPill.Parent = RootGui
-corner(StatusPill, 3)
+corner(StatusPill, 4)
 stroke(StatusPill, Theme.BorderBright, 1)
 makeDraggable(StatusPill, StatusPill)
-
-local PillGrad = Instance.new("UIGradient")
-PillGrad.Rotation = 90
-PillGrad.Color = ColorSequence.new(Color3.fromRGB(30, 33, 45), Color3.fromRGB(14, 16, 22))
-PillGrad.Parent = StatusPill
 
 local PillLbl = Instance.new("TextLabel")
 PillLbl.Size = UDim2.new(0, 0, 1, 0)
 PillLbl.AutomaticSize = Enum.AutomaticSize.X
 PillLbl.BackgroundTransparency = 1
-PillLbl.Text = "  " .. SelectedGameName .. "  |  60 fps  |  0 ms  "
+PillLbl.Text = "  " .. App.SelectedGameName .. "  |  60 fps  |  0 ms  "
 PillLbl.TextColor3 = Theme.Text
 PillLbl.TextSize = 11
 PillLbl.Font = Enum.Font.GothamBold
 PillLbl.Parent = StatusPill
 
--- Keybind List Overlay
+-- Keybind Overlay
 local KeybindOverlay = Instance.new("Frame")
-KeybindOverlay.Size = UDim2.new(0, 155, 0, 92)
-KeybindOverlay.Position = UDim2.new(0, 14, 0.5, -46)
+KeybindOverlay.Size = UDim2.new(0, 162, 0, 96)
+KeybindOverlay.Position = UDim2.new(0, 14, 0.5, -48)
 KeybindOverlay.BackgroundColor3 = Theme.Panel
 KeybindOverlay.Visible = false
 KeybindOverlay.Parent = RootGui
-corner(KeybindOverlay, 3)
+corner(KeybindOverlay, 4)
 stroke(KeybindOverlay, Theme.BorderBright, 1)
 makeDraggable(KeybindOverlay, KeybindOverlay)
 
@@ -1555,7 +1759,7 @@ local KbTitle = Instance.new("TextLabel")
 KbTitle.Size = UDim2.new(1, -12, 0, 20)
 KbTitle.Position = UDim2.new(0, 6, 0, 2)
 KbTitle.BackgroundTransparency = 1
-KbTitle.Text = "Keybinds"
+KbTitle.Text = "Active Keybinds"
 KbTitle.TextColor3 = Theme.Text
 KbTitle.TextSize = 11
 KbTitle.Font = Enum.Font.GothamBold
@@ -1566,7 +1770,7 @@ local KbBody = Instance.new("TextLabel")
 KbBody.Size = UDim2.new(1, -12, 1, -24)
 KbBody.Position = UDim2.new(0, 6, 0, 22)
 KbBody.BackgroundTransparency = 1
-KbBody.Text = "[MB2] Cam Lock\n[Toggle] Silent Aim\n[Toggle] Player ESP"
+KbBody.Text = "[Active] Cam Lock\n[Active] Silent Aim\n[Active] Player ESP"
 KbBody.TextColor3 = Theme.Muted
 KbBody.TextSize = 10
 KbBody.Font = Enum.Font.Gotham
@@ -1574,7 +1778,45 @@ KbBody.TextXAlignment = Enum.TextXAlignment.Left
 KbBody.TextYAlignment = Enum.TextYAlignment.Top
 KbBody.Parent = KeybindOverlay
 
--- Right-Side Circular Floating Mobile Toggle Button (Custom-Drawn Vector Bars)
+-- On-Screen FOV Circles & Crosshair Overlays
+local CamFovRing = Instance.new("Frame")
+CamFovRing.Size = UDim2.new(0, 240, 0, 240)
+CamFovRing.Position = UDim2.new(0.5, 0, 0.5, 0)
+CamFovRing.AnchorPoint = Vector2.new(0.5, 0.5)
+CamFovRing.BackgroundTransparency = 1
+CamFovRing.Visible = false
+CamFovRing.Parent = RootGui
+corner(CamFovRing, 999)
+stroke(CamFovRing, Color3.new(1, 1, 1), 1.2)
+
+local SilentFovRing = Instance.new("Frame")
+SilentFovRing.Size = UDim2.new(0, 200, 0, 200)
+SilentFovRing.Position = UDim2.new(0.5, 0, 0.5, 0)
+SilentFovRing.AnchorPoint = Vector2.new(0.5, 0.5)
+SilentFovRing.BackgroundTransparency = 1
+SilentFovRing.Visible = false
+SilentFovRing.Parent = RootGui
+corner(SilentFovRing, 999)
+local SilentFovStroke = stroke(SilentFovRing, Theme.Accent, 1.3)
+bindAccent(function() SilentFovStroke.Color = Theme.Accent end)
+
+local CrosshairH = Instance.new("Frame")
+CrosshairH.Size = UDim2.new(0, 14, 0, 2)
+CrosshairH.Position = UDim2.new(0.5, -7, 0.5, -1)
+CrosshairH.BackgroundColor3 = Theme.AccentText
+CrosshairH.BorderSizePixel = 0
+CrosshairH.Visible = false
+CrosshairH.Parent = RootGui
+
+local CrosshairV = Instance.new("Frame")
+CrosshairV.Size = UDim2.new(0, 2, 0, 14)
+CrosshairV.Position = UDim2.new(0.5, -1, 0.5, -7)
+CrosshairV.BackgroundColor3 = Theme.AccentText
+CrosshairV.BorderSizePixel = 0
+CrosshairV.Visible = false
+CrosshairV.Parent = RootGui
+
+-- Circular Floating Mobile Toggle Button
 local CircleToggle = Instance.new("TextButton")
 CircleToggle.Name = "MobileCircleToggle"
 CircleToggle.Size = UDim2.new(0, 46, 0, 46)
@@ -1600,21 +1842,17 @@ end
 
 bindAccent(function()
 	CircleStroke.Color = Theme.Accent
+	CrosshairH.BackgroundColor3 = Theme.AccentText
+	CrosshairV.BackgroundColor3 = Theme.AccentText
 	for _, bar in ipairs(toggleBars) do
 		bar.BackgroundColor3 = Theme.AccentText
 	end
 end)
-
 -- ============================================================================
--- GROUPBOX & CONTROL BUILDERS
+-- PART 12/18: CORE GROUPBOX & CONTROL BUILDERS
 -- ============================================================================
 local searchableItems = {}
-local EspPreviewState = {
-	Enemies = true,
-	HealthBar = true,
-	AmmoBar = false,
-	Box = true,
-}
+local EspPreviewUpdater = nil
 
 local function clearColumns()
 	table.clear(searchableItems)
@@ -1696,10 +1934,11 @@ local function createGroupbox(columnParent, titleText, collapsible, startCollaps
 			collapsed = not collapsed
 			content.Visible = not collapsed
 			cBtn.Text = collapsed and "[+]" or "[-]"
+			syncScrollCanvas()
 		end)
 	end
 
-	local api = {}
+	local api = { Content = content }
 
 	function api:AddCheckbox(label, defaultVal, swatchColor, callback)
 		local val = defaultVal or false
@@ -1878,7 +2117,6 @@ local function createGroupbox(columnParent, titleText, collapsible, startCollaps
 		selLbl.TextXAlignment = Enum.TextXAlignment.Left
 		selLbl.Parent = boxBtn
 
-		-- Crisp ASCII dropdown indicator
 		local arrow = Instance.new("TextLabel")
 		arrow.Size = UDim2.new(0, 16, 1, 0)
 		arrow.Position = UDim2.new(1, -16, 0, 0)
@@ -1995,7 +2233,7 @@ local function createGroupbox(columnParent, titleText, collapsible, startCollaps
 		espBox.Position = UDim2.new(0.5, -19, 0, 24)
 		espBox.BackgroundColor3 = Theme.Danger
 		espBox.BackgroundTransparency = 0.88
-		espBox.Visible = EspPreviewState.Box
+		espBox.Visible = App.Visuals.EnableBox
 		espBox.Parent = frame
 		stroke(espBox, Theme.Danger, 1.3)
 
@@ -2004,7 +2242,7 @@ local function createGroupbox(columnParent, titleText, collapsible, startCollaps
 		hpBar.Position = UDim2.new(0.5, -24, 0, 24)
 		hpBar.BackgroundColor3 = Theme.Success
 		hpBar.BorderSizePixel = 0
-		hpBar.Visible = EspPreviewState.HealthBar
+		hpBar.Visible = App.Visuals.HealthBar
 		hpBar.Parent = frame
 
 		local ammoBar = Instance.new("Frame")
@@ -2012,7 +2250,7 @@ local function createGroupbox(columnParent, titleText, collapsible, startCollaps
 		ammoBar.Position = UDim2.new(0.5, -19, 0, 90)
 		ammoBar.BackgroundColor3 = Theme.Warn
 		ammoBar.BorderSizePixel = 0
-		ammoBar.Visible = EspPreviewState.AmmoBar
+		ammoBar.Visible = App.Visuals.AmmoBar
 		ammoBar.Parent = frame
 
 		local wpnTag = Instance.new("TextLabel")
@@ -2025,258 +2263,916 @@ local function createGroupbox(columnParent, titleText, collapsible, startCollaps
 		wpnTag.Font = Enum.Font.Gotham
 		wpnTag.Parent = frame
 
-		EspPreviewState.Update = function()
-			espBox.Visible = EspPreviewState.Box
-			hpBar.Visible = EspPreviewState.HealthBar
-			ammoBar.Visible = EspPreviewState.AmmoBar
+		EspPreviewUpdater = function()
+			espBox.Visible = App.Visuals.EnableBox
+			hpBar.Visible = App.Visuals.HealthBar
+			ammoBar.Visible = App.Visuals.AmmoBar
 		end
 	end
 
 	return api
 end
-
 -- ============================================================================
--- FULL FEATURE SCHEMA (All 4 Main Tabs & All Sub-Tabs)
+-- PART 13/18: INTERACTIVE STANDING ROBLOX CHARACTER BODY-PART SELECTOR
 -- ============================================================================
-local HubPages = {
-Aim = {
-		Order = { "Cam Lock", "Mouse Lock", "Silent Aim" },
-		Sub = {
-			["Cam Lock"] = function()
-				local g1 = createGroupbox(LeftCol, "Cam Lock", true, false)
-				local statusLbl
-				g1:AddCheckbox("Cam Lock", false, nil, function(v)
-					if statusLbl then statusLbl.Text = v and "Status: active" or "Status: idle" end
-				end)
-				g1:AddSlider("Cam Lock Smoothness", 1, 20, 4.0, "", 1)
-				g1:AddDropdown("Cam Lock Part", { "Head", "UpperTorso", "HumanoidRootPart" }, "Head")
-				g1:AddCheckbox("Cam Lock Sticky", false)
-				statusLbl = g1:AddStatusLabel("Status: idle")
+local function attachBodyPartSelector(groupboxApi)
+	local wrap = Instance.new("Frame")
+	wrap.Size = UDim2.new(1, 0, 0, 212)
+	wrap.BackgroundColor3 = Theme.Recessed
+	wrap.BorderSizePixel = 0
+	wrap.Parent = groupboxApi.Content
+	stroke(wrap, Theme.Border, 1)
 
-				local g2 = createGroupbox(RightCol, "Cam Lock Settings", false, false)
-				g2:AddSlider("Cam Lock FOV", 10, 500, 120, " px", 0)
-				g2:AddCheckbox("Show Cam Lock FOV", false, Color3.new(1, 1, 1))
-				g2:AddCheckbox("Cam Lock Visible Only", false)
-				g2:AddCheckbox("Cam Lock Prediction", false)
-				g2:AddSlider("Cam Lock Prediction Amount", 0, 1, 0.100, " s", 3)
-			end,
-			["Mouse Lock"] = function()
-				local g1 = createGroupbox(LeftCol, "Mouse Lock", true, false)
-				g1:AddCheckbox("Mouse Lock", false)
-				g1:AddSlider("Mouse Lock Smoothness", 1, 20, 5.0, "", 1)
-				g1:AddDropdown("Mouse Lock Part", { "Head", "UpperTorso", "HumanoidRootPart" }, "Head")
-				g1:AddCheckbox("Mouse Lock Sticky", false)
+	local hintLbl = Instance.new("TextLabel")
+	hintLbl.Size = UDim2.new(1, -12, 0, 16)
+	hintLbl.Position = UDim2.new(0, 6, 0, 4)
+	hintLbl.BackgroundTransparency = 1
+	hintLbl.Text = "Tap body parts to track (Red = Active)"
+	hintLbl.TextColor3 = Theme.Muted
+	hintLbl.TextSize = 10
+	hintLbl.Font = Enum.Font.Gotham
+	hintLbl.Parent = wrap
 
-				local g2 = createGroupbox(RightCol, "Mouse Lock Settings", false, false)
-				g2:AddSlider("Mouse Lock FOV", 10, 500, 100, " px", 0)
-				g2:AddCheckbox("Show Mouse Lock FOV", false, Theme.Accent)
-				g2:AddCheckbox("Mouse Lock Visible Only", false)
-			end,
-			["Silent Aim"] = function()
-				local g1 = createGroupbox(LeftCol, "Silent Aim", true, false)
-				g1:AddCheckbox("Silent Aim", false)
-				g1:AddSlider("Silent FOV", 10, 500, 100, " px", 0)
-				g1:AddCheckbox("Show Silent FOV", false, Theme.Accent)
-				g1:AddSlider("Hit Chance", 0, 100, 70, "%", 0)
-				g1:AddSlider("Max Angle", 1, 180, 15, " deg", 0)
-				g1:AddSlider("Silent Max Distance", 50, 2000, 600, " st", 0)
-				g1:AddStatusLabel("Status: ready (0 shots)")
+	-- Front-facing standing Roblox Character Canvas
+	local rigArea = Instance.new("Frame")
+	rigArea.Size = UDim2.new(0, 140, 0, 134)
+	rigArea.Position = UDim2.new(0.5, -70, 0, 22)
+	rigArea.BackgroundTransparency = 1
+	rigArea.Parent = wrap
 
-				local g2 = createGroupbox(RightCol, "Hit Parts", false, false)
-				g2:AddDropdown("Hit Parts", { "UpperTorso, Head", "Head", "UpperTorso", "HumanoidRootPart" }, "UpperTorso, Head")
-				g2:AddCheckbox("Random Part", false)
+	local partButtons = {}
+	local statusReadout
 
-				local g3 = createGroupbox(RightCol, "Target Rules", true, false)
-				g3:AddCheckbox("Team Check", true)
-				g3:AddCheckbox("Skip Spawn Protected", true)
-				g3:AddCheckbox("Target Bots", true)
-				g3:AddCheckbox("Range Dummies", false)
-			end,
+	local function getSelectedSummary()
+		if App.Aim.RandomHit then
+			local list = {}
+			for _, name in ipairs({ "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) do
+				if App.Aim.SelectedParts[name] then
+					table.insert(list, name)
+				end
+			end
+			if #list > 0 then
+				return "Mode: Random (" .. table.concat(list, ", ") .. ")"
+			end
+			return "Mode: Random (All Body Parts)"
+		end
+		local active = {}
+		for _, name in ipairs({ "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) do
+			if App.Aim.SelectedParts[name] then
+				table.insert(active, name)
+			end
+		end
+		if #active == 0 then
+			return "Selected: None (Tap a part)"
+		end
+		return "Selected: " .. table.concat(active, ", ")
+	end
+
+	local function refreshRigVisuals()
+		for partName, item in pairs(partButtons) do
+			local isSel = App.Aim.SelectedParts[partName] == true
+			item.Btn.BackgroundColor3 = isSel and Theme.PartRed or Theme.Card
+			item.Stroke.Color = isSel and Color3.fromRGB(255, 130, 130) or Theme.BorderBright
+			item.Stroke.Thickness = isSel and 1.5 or 1
+			item.Label.TextColor3 = isSel and Color3.new(1, 1, 1) or Theme.Muted
+		end
+		if statusReadout then
+			statusReadout.Text = getSelectedSummary()
+		end
+	end
+
+	-- Standing R6/R15 Front-Facing Proportions (Looking Straight Ahead)
+	local bodyLayout = {
+		{
+			Name = "Head",
+			Short = "HEAD",
+			Size = UDim2.new(0, 32, 0, 28),
+			Pos = UDim2.new(0.5, -16, 0, 2),
+			Radius = 6,
+			HasFace = true,
 		},
+		{
+			Name = "Torso",
+			Short = "TORSO",
+			Size = UDim2.new(0, 48, 0, 48),
+			Pos = UDim2.new(0.5, -24, 0, 33),
+			Radius = 3,
+		},
+		{
+			Name = "Right Arm", -- Viewer's left side (character's right arm facing forward)
+			Short = "R-ARM",
+			Size = UDim2.new(0, 20, 0, 48),
+			Pos = UDim2.new(0.5, -47, 0, 33),
+			Radius = 3,
+		},
+		{
+			Name = "Left Arm", -- Viewer's right side (character's left arm facing forward)
+			Short = "L-ARM",
+			Size = UDim2.new(0, 20, 0, 48),
+			Pos = UDim2.new(0.5, 27, 0, 33),
+			Radius = 3,
+		},
+		{
+			Name = "Right Leg", -- Viewer's left leg
+			Short = "R-LEG",
+			Size = UDim2.new(0, 22, 0, 48),
+			Pos = UDim2.new(0.5, -24, 0, 84),
+			Radius = 3,
+		},
+		{
+			Name = "Left Leg", -- Viewer's right leg
+			Short = "L-LEG",
+			Size = UDim2.new(0, 22, 0, 48),
+			Pos = UDim2.new(0.5, 2, 0, 84),
+			Radius = 3,
+		},
+	}
+
+	for _, def in ipairs(bodyLayout) do
+		local pBtn = Instance.new("TextButton")
+		pBtn.Name = def.Name
+		pBtn.Size = def.Size
+		pBtn.Position = def.Pos
+		pBtn.BackgroundColor3 = Theme.Card
+		pBtn.Text = ""
+		pBtn.Parent = rigArea
+		corner(pBtn, def.Radius)
+		local pStroke = stroke(pBtn, Theme.BorderBright, 1)
+
+		if def.HasFace then
+			-- Two eyes looking straight ahead so orientation is unmistakable
+			local eyeL = Instance.new("Frame")
+			eyeL.Size = UDim2.new(0, 4, 0, 4)
+			eyeL.Position = UDim2.new(0, 8, 0, 8)
+			eyeL.BackgroundColor3 = Color3.new(1, 1, 1)
+			eyeL.BorderSizePixel = 0
+			eyeL.Parent = pBtn
+			corner(eyeL, 2)
+
+			local eyeR = Instance.new("Frame")
+			eyeR.Size = UDim2.new(0, 4, 0, 4)
+			eyeR.Position = UDim2.new(1, -12, 0, 8)
+			eyeR.BackgroundColor3 = Color3.new(1, 1, 1)
+			eyeR.BorderSizePixel = 0
+			eyeR.Parent = pBtn
+			corner(eyeR, 2)
+		end
+
+		local pLbl = Instance.new("TextLabel")
+		pLbl.Size = UDim2.new(1, 0, 0, 12)
+		pLbl.Position = def.HasFace and UDim2.new(0, 0, 1, -13) or UDim2.new(0, 0, 0.5, -6)
+		pLbl.BackgroundTransparency = 1
+		pLbl.Text = def.Short
+		pLbl.TextColor3 = Theme.Muted
+		pLbl.TextSize = 8
+		pLbl.Font = Enum.Font.GothamBold
+		pLbl.Parent = pBtn
+
+		partButtons[def.Name] = { Btn = pBtn, Stroke = pStroke, Label = pLbl }
+
+		pBtn.MouseButton1Click:Connect(function()
+			App.Aim.SelectedParts[def.Name] = not App.Aim.SelectedParts[def.Name]
+			refreshRigVisuals()
+		end)
+	end
+
+	-- Quick All / Clear Buttons
+	local allBtn = Instance.new("TextButton")
+	allBtn.Size = UDim2.new(0.5, -9, 0, 20)
+	allBtn.Position = UDim2.new(0, 6, 0, 162)
+	allBtn.BackgroundColor3 = Theme.Card
+	allBtn.Text = "All Red"
+	allBtn.TextColor3 = Theme.Text
+	allBtn.TextSize = 10
+	allBtn.Font = Enum.Font.GothamMedium
+	allBtn.Parent = wrap
+	corner(allBtn, 4)
+	stroke(allBtn, Theme.Border, 1)
+
+	local clearBtn = Instance.new("TextButton")
+	clearBtn.Size = UDim2.new(0.5, -9, 0, 20)
+	clearBtn.Position = UDim2.new(0.5, 3, 0, 162)
+	clearBtn.BackgroundColor3 = Theme.Card
+	clearBtn.Text = "Head Only"
+	clearBtn.TextColor3 = Theme.Muted
+	clearBtn.TextSize = 10
+	clearBtn.Font = Enum.Font.GothamMedium
+	clearBtn.Parent = wrap
+	corner(clearBtn, 4)
+	stroke(clearBtn, Theme.Border, 1)
+
+	allBtn.MouseButton1Click:Connect(function()
+		for k in pairs(App.Aim.SelectedParts) do
+			App.Aim.SelectedParts[k] = true
+		end
+		refreshRigVisuals()
+	end)
+
+	clearBtn.MouseButton1Click:Connect(function()
+		for k in pairs(App.Aim.SelectedParts) do
+			App.Aim.SelectedParts[k] = (k == "Head")
+		end
+		refreshRigVisuals()
+	end)
+
+	statusReadout = Instance.new("TextLabel")
+	statusReadout.Size = UDim2.new(1, -12, 0, 18)
+	statusReadout.Position = UDim2.new(0, 6, 1, -22)
+	statusReadout.BackgroundTransparency = 1
+	statusReadout.Text = getSelectedSummary()
+	statusReadout.TextColor3 = Theme.PartRed
+	statusReadout.TextSize = 10
+	statusReadout.Font = Enum.Font.GothamBold
+	statusReadout.TextTruncate = Enum.TextTruncate.AtEnd
+	statusReadout.Parent = wrap
+
+	refreshRigVisuals()
+
+	-- Random Hit Part Toggle Option right underneath
+	groupboxApi:AddCheckbox("Random Hit Part", App.Aim.RandomHit, Theme.PartRed, function(v)
+		App.Aim.RandomHit = v
+		refreshRigVisuals()
+	end)
+end
+-- ============================================================================
+-- PART 14/18: GAME-SPECIFIC WORKING FEATURE MODULES (5 GAMES)
+-- ============================================================================
+local function buildGameSpecificGroupbox(columnParent)
+	local gameName = App.SelectedGameName
+	local g = createGroupbox(columnParent, gameName .. " Modules", true, false)
+
+	if gameName == "San Diego" then
+		g:AddCheckbox("City Sprint Boost", App.GameMods.SpeedBoost, nil, function(v)
+			App.GameMods.SpeedBoost = v
+		end)
+		g:AddSlider("Sprint WalkSpeed", 16, 65, App.GameMods.WalkSpeed, " ws", 0, function(v)
+			App.GameMods.WalkSpeed = v
+		end)
+		g:AddCheckbox("Infinite Stamina", App.GameMods.InfStamina, nil, function(v)
+			App.GameMods.InfStamina = v
+		end)
+		g:AddCheckbox("High Jump Boost", App.GameMods.JumpBoost, nil, function(v)
+			App.GameMods.JumpBoost = v
+		end)
+		g:AddSlider("Jump Power", 50, 140, App.GameMods.JumpPower, " jp", 0, function(v)
+			App.GameMods.JumpPower = v
+		end)
+	elseif gameName == "RO-CAM" then
+		g:AddCheckbox("Tactical Crosshair", App.GameMods.Crosshair, Theme.Accent, function(v)
+			App.GameMods.Crosshair = v
+			CrosshairH.Visible = v
+			CrosshairV.Visible = v
+		end)
+		g:AddCheckbox("Bodycam Fullbright", App.World.Fullbright, nil, function(v)
+			App.World.Fullbright = v
+		end)
+		g:AddCheckbox("Tactical Pace Boost", App.GameMods.SpeedBoost, nil, function(v)
+			App.GameMods.SpeedBoost = v
+		end)
+		g:AddSlider("Tactical Speed", 16, 45, App.GameMods.WalkSpeed, " ws", 0, function(v)
+			App.GameMods.WalkSpeed = v
+		end)
+	elseif gameName == "Degrade" then
+		g:AddCheckbox("Arena Agility Boost", App.GameMods.SpeedBoost, nil, function(v)
+			App.GameMods.SpeedBoost = v
+		end)
+		g:AddSlider("Arena Speed", 16, 60, App.GameMods.WalkSpeed, " ws", 0, function(v)
+			App.GameMods.WalkSpeed = v
+		end)
+		g:AddCheckbox("Low Gravity Arena", App.GameMods.LowGravity, nil, function(v)
+			App.GameMods.LowGravity = v
+			workspace.Gravity = v and App.GameMods.GravityVal or 196.2
+		end)
+		g:AddSlider("Gravity Amount", 40, 196, App.GameMods.GravityVal, "", 0, function(v)
+			App.GameMods.GravityVal = v
+			if App.GameMods.LowGravity then
+				workspace.Gravity = v
+			end
+		end)
+	elseif gameName == "Urban Reload" then
+		g:AddCheckbox("FPS Center Crosshair", App.GameMods.Crosshair, Theme.Accent, function(v)
+			App.GameMods.Crosshair = v
+			CrosshairH.Visible = v
+			CrosshairV.Visible = v
+		end)
+		g:AddCheckbox("Strafe Speed Boost", App.GameMods.SpeedBoost, nil, function(v)
+			App.GameMods.SpeedBoost = v
+		end)
+		g:AddSlider("Strafe WalkSpeed", 16, 55, App.GameMods.WalkSpeed, " ws", 0, function(v)
+			App.GameMods.WalkSpeed = v
+		end)
+		g:AddCheckbox("Bunny Hop Jump", App.GameMods.JumpBoost, nil, function(v)
+			App.GameMods.JumpBoost = v
+		end)
+	else -- Rob Rush
+		g:AddCheckbox("Heist Sprint Multiplier", App.GameMods.SpeedBoost, nil, function(v)
+			App.GameMods.SpeedBoost = v
+		end)
+		g:AddSlider("Heist Speed", 16, 70, App.GameMods.WalkSpeed, " ws", 0, function(v)
+			App.GameMods.WalkSpeed = v
+		end)
+		g:AddCheckbox("Vault Escape Jump", App.GameMods.JumpBoost, nil, function(v)
+			App.GameMods.JumpBoost = v
+		end)
+		g:AddSlider("Vault Jump Power", 50, 150, App.GameMods.JumpPower, " jp", 0, function(v)
+			App.GameMods.JumpPower = v
+		end)
+		g:AddCheckbox("Guard Radar Highlights", App.Visuals.EnableChams, Theme.Success, function(v)
+			App.Visuals.EnableChams = v
+		end)
+	end
+end
+-- ============================================================================
+-- PART 15/18: HUB TAB SCHEMA - AIM (CAM LOCK, MOUSE LOCK, SILENT AIM + BODY RIG)
+-- ============================================================================
+local HubPages = {}
+
+HubPages.Aim = {
+	Order = { "Cam Lock", "Mouse Lock", "Silent Aim" },
+	Sub = {
+		["Cam Lock"] = function()
+			local g1 = createGroupbox(LeftCol, "Cam Lock", true, false)
+			local statusLbl
+			g1:AddCheckbox("Cam Lock", App.Aim.CamLock, nil, function(v)
+				App.Aim.CamLock = v
+				if statusLbl then statusLbl.Text = v and "Status: active" or "Status: idle" end
+			end)
+			g1:AddSlider("Cam Lock Smoothness", 1, 20, App.Aim.CamSmooth, "", 1, function(v)
+				App.Aim.CamSmooth = v
+			end)
+			g1:AddCheckbox("Cam Lock Sticky", App.Aim.CamSticky, nil, function(v)
+				App.Aim.CamSticky = v
+			end)
+			statusLbl = g1:AddStatusLabel(App.Aim.CamLock and "Status: active" or "Status: idle")
+
+			local g2 = createGroupbox(LeftCol, "Cam Lock Settings", false, false)
+			g2:AddSlider("Cam Lock FOV", 10, 500, App.Aim.CamFOV, " px", 0, function(v)
+				App.Aim.CamFOV = v
+				CamFovRing.Size = UDim2.new(0, v * 2, 0, v * 2)
+			end)
+			g2:AddCheckbox("Show Cam Lock FOV", App.Aim.ShowCamFOV, Color3.new(1, 1, 1), function(v)
+				App.Aim.ShowCamFOV = v
+				CamFovRing.Visible = v
+			end)
+			g2:AddCheckbox("Cam Lock Visible Only", App.Aim.CamVisibleOnly, nil, function(v)
+				App.Aim.CamVisibleOnly = v
+			end)
+			g2:AddCheckbox("Cam Lock Prediction", App.Aim.CamPrediction, nil, function(v)
+				App.Aim.CamPrediction = v
+			end)
+			g2:AddSlider("Cam Lock Prediction Amount", 0, 1, App.Aim.CamPredAmount, " s", 3, function(v)
+				App.Aim.CamPredAmount = v
+			end)
+
+			-- Interactive Roblox Character Body Selector on Right Column
+			local hitBox = createGroupbox(RightCol, "Hit Parts", false, false)
+			attachBodyPartSelector(hitBox)
+		end,
+		["Mouse Lock"] = function()
+			local g1 = createGroupbox(LeftCol, "Mouse Lock", true, false)
+			g1:AddCheckbox("Mouse Lock", App.Aim.MouseLock, nil, function(v)
+				App.Aim.MouseLock = v
+			end)
+			g1:AddSlider("Mouse Lock Smoothness", 1, 20, App.Aim.MouseSmooth, "", 1, function(v)
+				App.Aim.MouseSmooth = v
+			end)
+			g1:AddSlider("Mouse Lock FOV", 10, 500, App.Aim.MouseFOV, " px", 0, function(v)
+				App.Aim.MouseFOV = v
+			end)
+			g1:AddCheckbox("Show Mouse Lock FOV", App.Aim.ShowMouseFOV, Theme.Accent, function(v)
+				App.Aim.ShowMouseFOV = v
+			end)
+
+			local hitBox = createGroupbox(RightCol, "Hit Parts", false, false)
+			attachBodyPartSelector(hitBox)
+		end,
+		["Silent Aim"] = function()
+			local g1 = createGroupbox(LeftCol, "Silent Aim", true, false)
+			local sStatus
+			g1:AddCheckbox("Silent Aim", App.Aim.SilentAim, nil, function(v)
+				App.Aim.SilentAim = v
+				if sStatus then sStatus.Text = v and "Status: active (tracking)" or "Status: ready (0 shots)" end
+			end)
+			g1:AddSlider("Silent FOV", 10, 500, App.Aim.SilentFOV, " px", 0, function(v)
+				App.Aim.SilentFOV = v
+				SilentFovRing.Size = UDim2.new(0, v * 2, 0, v * 2)
+			end)
+			g1:AddCheckbox("Show Silent FOV", App.Aim.ShowSilentFOV, Theme.Accent, function(v)
+				App.Aim.ShowSilentFOV = v
+				SilentFovRing.Visible = v
+			end)
+			g1:AddSlider("Hit Chance", 0, 100, App.Aim.HitChance, "%", 0, function(v)
+				App.Aim.HitChance = v
+			end)
+			g1:AddSlider("Max Angle", 1, 180, App.Aim.MaxAngle, " deg", 0, function(v)
+				App.Aim.MaxAngle = v
+			end)
+			g1:AddSlider("Silent Max Distance", 50, 2000, App.Aim.SilentMaxDist, " st", 0, function(v)
+				App.Aim.SilentMaxDist = v
+			end)
+			sStatus = g1:AddStatusLabel(App.Aim.SilentAim and "Status: active (tracking)" or "Status: ready (0 shots)")
+
+			-- Game-specific working modules right below Silent Aim on Left Column
+			buildGameSpecificGroupbox(LeftCol)
+
+			-- Interactive Standing Roblox Character Body Selector on Right Column
+			local g2 = createGroupbox(RightCol, "Hit Parts", false, false)
+			attachBodyPartSelector(g2)
+
+			local g3 = createGroupbox(RightCol, "Target Rules", true, false)
+			g3:AddCheckbox("Team Check", App.Aim.TeamCheck, nil, function(v)
+				App.Aim.TeamCheck = v
+			end)
+			g3:AddCheckbox("Skip Spawn Protected", App.Aim.SkipSpawnProtected, nil, function(v)
+				App.Aim.SkipSpawnProtected = v
+			end)
+			g3:AddCheckbox("Target Bots", App.Aim.TargetBots, nil, function(v)
+				App.Aim.TargetBots = v
+			end)
+			g3:AddCheckbox("Range Dummies", App.Aim.RangeDummies, nil, function(v)
+				App.Aim.RangeDummies = v
+			end)
+		end,
 	},
-	Visuals = {
-		Order = { "Players", "Flags & Lines", "Chams" },
-		Sub = {
-			["Players"] = function()
-				local g1 = createGroupbox(LeftCol, "Player ESP", true, false)
-				g1:AddCheckbox("Enable ESP", false)
-				g1:AddCheckbox("Enemies", true, Theme.Danger, function(v)
-					EspPreviewState.Enemies = v
-				end)
-				g1:AddCheckbox("Teammates", false, Theme.Success)
-				g1:AddCheckbox("Bots", false, Theme.Warn)
-				g1:AddCheckbox("Use Category Colors", true)
-				g1:AddCheckbox("Visible Check", false)
-				g1:AddSlider("Unit Budget", 1, 64, 16, " units", 0)
-				g1:AddSlider("Refresh Rate", 15, 240, 144, " hz", 0)
+}
+-- ============================================================================
+-- PART 16/18: HUB TAB SCHEMAS - VISUALS, WORLD & SETTINGS
+-- ============================================================================
+HubPages.Visuals = {
+	Order = { "Players", "Flags & Lines", "Chams" },
+	Sub = {
+		["Players"] = function()
+			local g1 = createGroupbox(LeftCol, "Player ESP", true, false)
+			g1:AddCheckbox("Enable ESP", App.Visuals.EnableESP, nil, function(v)
+				App.Visuals.EnableESP = v
+			end)
+			g1:AddCheckbox("Enemies", App.Visuals.Enemies, Theme.Danger, function(v)
+				App.Visuals.Enemies = v
+			end)
+			g1:AddCheckbox("Teammates", App.Visuals.Teammates, Theme.Success, function(v)
+				App.Visuals.Teammates = v
+			end)
+			g1:AddCheckbox("Bots", App.Visuals.Bots, Theme.Warn, function(v)
+				App.Visuals.Bots = v
+			end)
+			g1:AddCheckbox("Use Category Colors", App.Visuals.UseCategoryColors, nil, function(v)
+				App.Visuals.UseCategoryColors = v
+			end)
+			g1:AddCheckbox("Visible Check", App.Visuals.VisibleCheck, nil, function(v)
+				App.Visuals.VisibleCheck = v
+			end)
+			g1:AddSlider("Unit Budget", 1, 64, App.Visuals.UnitBudget, " units", 0, function(v)
+				App.Visuals.UnitBudget = v
+			end)
+			g1:AddSlider("Refresh Rate", 15, 240, App.Visuals.RefreshRate, " hz", 0, function(v)
+				App.Visuals.RefreshRate = v
+			end)
 
-				local g2 = createGroupbox(LeftCol, "Box", true, false)
-				g2:AddCheckbox("Enable Box", true, nil, function(v)
-					EspPreviewState.Box = v
-					if EspPreviewState.Update then EspPreviewState.Update() end
-				end)
-				g2:AddSlider("Box Distance", 100, 5000, 3000, " studs", 0)
+			local g2 = createGroupbox(LeftCol, "Box", true, false)
+			g2:AddCheckbox("Enable Box", App.Visuals.EnableBox, nil, function(v)
+				App.Visuals.EnableBox = v
+				if EspPreviewUpdater then EspPreviewUpdater() end
+			end)
+			g2:AddSlider("Box Distance", 100, 5000, App.Visuals.BoxDistance, " studs", 0, function(v)
+				App.Visuals.BoxDistance = v
+			end)
 
-				local g3 = createGroupbox(LeftCol, "Text", true, false)
-				g3:AddDropdown("Text Style", { "Custom", "Standard", "Minimal" }, "Custom")
+			local g3 = createGroupbox(LeftCol, "Text", true, false)
+			g3:AddDropdown("Text Style", { "Custom", "Standard", "Minimal" }, App.Visuals.TextStyle, function(v)
+				App.Visuals.TextStyle = v
+			end)
 
-				local r1 = createGroupbox(RightCol, "ESP Preview", false, false)
-				r1:AddEspPreview()
+			local r1 = createGroupbox(RightCol, "ESP Preview", false, false)
+			r1:AddEspPreview()
 
-				local r2 = createGroupbox(RightCol, "Health & Ammo Bars", true, true)
-				r2:AddCheckbox("Health Bar", true, nil, function(v)
-					EspPreviewState.HealthBar = v
-					if EspPreviewState.Update then EspPreviewState.Update() end
-				end)
-				r2:AddCheckbox("Ammo Bar", false, nil, function(v)
-					EspPreviewState.AmmoBar = v
-					if EspPreviewState.Update then EspPreviewState.Update() end
-				end)
-			end,
-			["Flags & Lines"] = function()
-				local g1 = createGroupbox(LeftCol, "Flags & Lines", true, false)
-				g1:AddCheckbox("Tracers", false, Theme.Accent)
-				g1:AddDropdown("Tracer Origin", { "Bottom", "Center", "Top" }, "Bottom")
-				g1:AddCheckbox("Head Dot", false)
+			local r2 = createGroupbox(RightCol, "Health & Ammo Bars", true, true)
+			r2:AddCheckbox("Health Bar", App.Visuals.HealthBar, nil, function(v)
+				App.Visuals.HealthBar = v
+				if EspPreviewUpdater then EspPreviewUpdater() end
+			end)
+			r2:AddCheckbox("Ammo Bar", App.Visuals.AmmoBar, nil, function(v)
+				App.Visuals.AmmoBar = v
+				if EspPreviewUpdater then EspPreviewUpdater() end
+			end)
+		end,
+		["Flags & Lines"] = function()
+			local g1 = createGroupbox(LeftCol, "Flags & Lines", true, false)
+			g1:AddCheckbox("Tracers", App.Visuals.Tracers, Theme.Accent, function(v)
+				App.Visuals.Tracers = v
+			end)
+			g1:AddDropdown("Tracer Origin", { "Bottom", "Center", "Top" }, App.Visuals.TracerOrigin, function(v)
+				App.Visuals.TracerOrigin = v
+			end)
+			g1:AddCheckbox("Head Dot", App.Visuals.HeadDot, nil, function(v)
+				App.Visuals.HeadDot = v
+			end)
 
-				local g2 = createGroupbox(RightCol, "Player Flags", true, false)
-				g2:AddCheckbox("Distance Flag", true)
-				g2:AddCheckbox("Weapon Flag", true)
-				g2:AddCheckbox("Health Flag", false)
-			end,
-			["Chams"] = function()
-				local g1 = createGroupbox(LeftCol, "Chams", true, false)
-				g1:AddCheckbox("Enable Chams", false)
-				g1:AddCheckbox("Visible Chams", true, Theme.Accent)
-				g1:AddCheckbox("Occluded Chams", true, Color3.new(1, 1, 1))
-				g1:AddSlider("Chams Transparency", 0, 100, 50, "%", 0)
+			local g2 = createGroupbox(RightCol, "Player Flags", true, false)
+			g2:AddCheckbox("Distance Flag", App.Visuals.DistanceFlag, nil, function(v)
+				App.Visuals.DistanceFlag = v
+			end)
+			g2:AddCheckbox("Weapon Flag", App.Visuals.WeaponFlag, nil, function(v)
+				App.Visuals.WeaponFlag = v
+			end)
+			g2:AddCheckbox("Health Flag", App.Visuals.HealthFlag, nil, function(v)
+				App.Visuals.HealthFlag = v
+			end)
+		end,
+		["Chams"] = function()
+			local g1 = createGroupbox(LeftCol, "Chams", true, false)
+			g1:AddCheckbox("Enable Chams", App.Visuals.EnableChams, nil, function(v)
+				App.Visuals.EnableChams = v
+			end)
+			g1:AddCheckbox("Visible Chams", App.Visuals.VisibleChams, Theme.Accent, function(v)
+				App.Visuals.VisibleChams = v
+			end)
+			g1:AddCheckbox("Occluded Chams", App.Visuals.OccludedChams, Color3.new(1, 1, 1), function(v)
+				App.Visuals.OccludedChams = v
+			end)
+			g1:AddSlider("Chams Transparency", 0, 100, App.Visuals.ChamsTransparency, "%", 0, function(v)
+				App.Visuals.ChamsTransparency = v
+			end)
 
-				local r1 = createGroupbox(RightCol, "Material Chams", false, false)
-				r1:AddCheckbox("Material Chams", false)
+			local r1 = createGroupbox(RightCol, "Material Chams", false, false)
+			r1:AddCheckbox("Material Chams", App.Visuals.MaterialChams, nil, function(v)
+				App.Visuals.MaterialChams = v
+			end)
 
-				local r2 = createGroupbox(RightCol, "Custom Material", true, true)
-				r2:AddDropdown("Material", { "ForceField", "Neon", "SmoothPlastic", "Glass" }, "ForceField")
-			end,
-		},
-	},
-	World = {
-		Order = { "Lighting", "Sky & Particles" },
-		Sub = {
-			["Lighting"] = function()
-				local g1 = createGroupbox(LeftCol, "Lighting", true, false)
-				g1:AddCheckbox("Fullbright", false)
-				g1:AddCheckbox("No Fog", false)
-				g1:AddSlider("Clock Time", 0, 24, 14, " h", 1, function(v)
-					pcall(function() Lighting.ClockTime = v end)
-				end)
-
-				local g2 = createGroupbox(RightCol, "Shadows", true, false)
-				g2:AddCheckbox("Global Shadows", true, nil, function(v)
-					pcall(function() Lighting.GlobalShadows = v end)
-				end)
-			end,
-			["Sky & Particles"] = function()
-				local g1 = createGroupbox(LeftCol, "Sky", true, false)
-				g1:AddCheckbox("Custom Sky", false)
-				g1:AddTextBox("Skybox Image ID", "image id")
-				g1:AddCheckbox("Sun And Moon", true)
-				g1:AddSlider("Star Count", 0, 5000, 3000, "", 0)
-				g1:AddSlider("Sun Size", 1, 60, 21, "", 0)
-				g1:AddSlider("Moon Size", 1, 60, 11, "", 0)
-
-				local g2 = createGroupbox(RightCol, "Particles", true, false)
-				g2:AddCheckbox("World Particles", false, Color3.new(1, 1, 1))
-				g2:AddDropdown("Particle Kind", { "Snow", "Rain", "Embers", "Ash" }, "Snow")
-				g2:AddSlider("Amount", 0.1, 5.0, 1.0, "x", 1)
-				g2:AddSlider("Particle Size", 0.1, 5.0, 1.0, "x", 1)
-				g2:AddSlider("Fall Speed", 0.1, 5.0, 1.0, "x", 1)
-				g2:AddSlider("Wind", -20, 20, 0, "", 0)
-				g2:AddSlider("Area", 20, 500, 120, " studs", 0)
-			end,
-		},
-	},
-	Settings = {
-		Order = { "Menu", "Configs", "Theme" },
-		Sub = {
-			["Menu"] = function()
-				local g1 = createGroupbox(LeftCol, "Menu", true, false)
-				g1:AddCheckbox("Block Input When Open", true)
-				g1:AddButton("Clear Autoload", Theme.Danger, function()
-					autoLoadState = false
-					setAutoLoadSwitch(false)
-					showToast("Cleared autoload preference")
-				end)
-				g1:AddCheckbox("Show Keybind List", false, nil, function(v)
-					KeybindOverlay.Visible = v
-				end)
-
-				local g2 = createGroupbox(LeftCol, "Interface", true, false)
-				g2:AddCheckbox("Menu Blur", true, nil, function(v)
-					MenuBlurEnabled = v
-					MenuBlur.Enabled = v and Hub.Visible
-				end)
-				g2:AddCheckbox("Menu Animations", true, nil, function(v)
-					MenuAnimationsEnabled = v
-				end)
-				g2:AddSlider("DPI Scale", 0.75, 1.25, DpiMultiplier, "x", 2, function(v)
-					DpiMultiplier = v
-					local base = getResponsiveScale()
-					HubScale.Scale = base * v
-					LauncherScale.Scale = base * v
-				end)
-				g2:AddCheckbox("Watermark", true, nil, function(v)
-					StatusPill.Visible = v
-				end)
-
-				local r1 = createGroupbox(RightCol, "Session", false, false)
-				r1:AddButton("Unload Menu", Theme.Danger, function()
-					MenuBlur:Destroy()
-					RootGui:Destroy()
-				end)
-			end,
-			["Configs"] = function()
-				local g1 = createGroupbox(LeftCol, "Configs", true, false)
-				g1:AddTextBox("Config Name", "default")
-				g1:AddDropdown("Selected Config", { "Default", "Legit", "Semi-Rage" }, "Default")
-				g1:AddButton("Save Config", Theme.AccentText, function()
-					showToast("Saved configuration")
-				end)
-				g1:AddButton("Load Config", Theme.Text, function()
-					showToast("Loaded configuration")
-				end)
-
-				local r1 = createGroupbox(RightCol, "Autoload", false, false)
-				r1:AddButton("Set Autoload", Theme.AccentText, function()
-					showToast("Config set as autoload")
-				end)
-			end,
-			["Theme"] = function()
-				local g1 = createGroupbox(LeftCol, "Theme", true, false)
-				g1:AddDropdown("Accent Preset", { "Crimson", "Violet", "Emerald", "Amber" }, "Crimson", function(choice)
-					if choice == "Crimson" then
-						applyAccent(Color3.fromRGB(244, 63, 94))
-					elseif choice == "Violet" then
-						applyAccent(Color3.fromRGB(139, 92, 246))
-					elseif choice == "Emerald" then
-						applyAccent(Color3.fromRGB(16, 185, 129))
-					elseif choice == "Amber" then
-						applyAccent(Color3.fromRGB(245, 158, 11))
-					end
-				end)
-
-				local r1 = createGroupbox(RightCol, "Detected Game", false, false)
-				r1:AddStatusLabel("Game: " .. SelectedGameName)
-				r1:AddStatusLabel("PlaceId: " .. tostring(DetectedPlaceId))
-			end,
-		},
+			local r2 = createGroupbox(RightCol, "Custom Material", true, true)
+			r2:AddDropdown("Material", { "ForceField", "Neon", "SmoothPlastic", "Glass" }, App.Visuals.CustomMaterial, function(v)
+				App.Visuals.CustomMaterial = v
+			end)
+		end,
 	},
 }
 
+HubPages.World = {
+	Order = { "Lighting", "Sky & Particles" },
+	Sub = {
+		["Lighting"] = function()
+			local g1 = createGroupbox(LeftCol, "Lighting", true, false)
+			g1:AddCheckbox("Fullbright", App.World.Fullbright, nil, function(v)
+				App.World.Fullbright = v
+			end)
+			g1:AddCheckbox("No Fog", App.World.NoFog, nil, function(v)
+				App.World.NoFog = v
+			end)
+			g1:AddSlider("Clock Time", 0, 24, App.World.ClockTime, " h", 1, function(v)
+				App.World.ClockTime = v
+				pcall(function() Lighting.ClockTime = v end)
+			end)
+
+			local g2 = createGroupbox(RightCol, "Shadows", true, false)
+			g2:AddCheckbox("Global Shadows", App.World.GlobalShadows, nil, function(v)
+				App.World.GlobalShadows = v
+				pcall(function() Lighting.GlobalShadows = v end)
+			end)
+		end,
+		["Sky & Particles"] = function()
+			local g1 = createGroupbox(LeftCol, "Sky", true, false)
+			g1:AddCheckbox("Custom Sky", App.World.CustomSky, nil, function(v)
+				App.World.CustomSky = v
+			end)
+			g1:AddTextBox("Skybox Image ID", "image id", function(txt)
+				App.World.SkyboxId = txt
+			end)
+			g1:AddCheckbox("Sun And Moon", App.World.SunAndMoon, nil, function(v)
+				App.World.SunAndMoon = v
+			end)
+			g1:AddSlider("Star Count", 0, 5000, App.World.StarCount, "", 0, function(v)
+				App.World.StarCount = v
+			end)
+			g1:AddSlider("Sun Size", 1, 60, App.World.SunSize, "", 0, function(v)
+				App.World.SunSize = v
+			end)
+			g1:AddSlider("Moon Size", 1, 60, App.World.MoonSize, "", 0, function(v)
+				App.World.MoonSize = v
+			end)
+
+			local g2 = createGroupbox(RightCol, "Particles", true, false)
+			g2:AddCheckbox("World Particles", App.World.WorldParticles, Color3.new(1, 1, 1), function(v)
+				App.World.WorldParticles = v
+			end)
+			g2:AddDropdown("Particle Kind", { "Snow", "Rain", "Embers", "Ash" }, App.World.ParticleKind, function(v)
+				App.World.ParticleKind = v
+			end)
+			g2:AddSlider("Amount", 0.1, 5.0, App.World.ParticleAmount, "x", 1, function(v)
+				App.World.ParticleAmount = v
+			end)
+			g2:AddSlider("Particle Size", 0.1, 5.0, App.World.ParticleSize, "x", 1, function(v)
+				App.World.ParticleSize = v
+			end)
+			g2:AddSlider("Fall Speed", 0.1, 5.0, App.World.FallSpeed, "x", 1, function(v)
+				App.World.FallSpeed = v
+			end)
+			g2:AddSlider("Wind", -20, 20, App.World.Wind, "", 0, function(v)
+				App.World.Wind = v
+			end)
+			g2:AddSlider("Area", 20, 500, App.World.Area, " studs", 0, function(v)
+				App.World.Area = v
+			end)
+		end,
+	},
+}
+
+HubPages.Settings = {
+	Order = { "Menu", "Configs", "Theme" },
+	Sub = {
+		["Menu"] = function()
+			local g1 = createGroupbox(LeftCol, "Menu", true, false)
+			g1:AddCheckbox("Block Input When Open", true)
+			g1:AddButton("Clear Autoload", Theme.Danger, function()
+				App.AutoLoad = false
+				setAutoLoadSwitch(false)
+				showToast("Cleared autoload preference")
+			end)
+			g1:AddCheckbox("Show Keybind List", KeybindOverlay.Visible, nil, function(v)
+				KeybindOverlay.Visible = v
+			end)
+
+			local g2 = createGroupbox(LeftCol, "Interface", true, false)
+			g2:AddCheckbox("Menu Blur", App.MenuBlurEnabled, nil, function(v)
+				App.MenuBlurEnabled = v
+				MenuBlur.Enabled = v and Hub.Visible
+			end)
+			g2:AddCheckbox("Menu Animations", App.MenuAnimations, nil, function(v)
+				App.MenuAnimations = v
+			end)
+			g2:AddSlider("DPI Scale", 0.75, 1.25, App.DpiMultiplier, "x", 2, function(v)
+				App.DpiMultiplier = v
+				local base = getResponsiveScale()
+				HubScale.Scale = base * v
+				LauncherScale.Scale = base * v
+			end)
+			g2:AddCheckbox("Watermark", StatusPill.Visible, nil, function(v)
+				StatusPill.Visible = v
+			end)
+
+			local r1 = createGroupbox(RightCol, "Session", false, false)
+			r1:AddButton("Unload Menu", Theme.Danger, function()
+				workspace.Gravity = 196.2
+				MenuBlur:Destroy()
+				RootGui:Destroy()
+			end)
+		end,
+		["Configs"] = function()
+			local g1 = createGroupbox(LeftCol, "Configs", true, false)
+			g1:AddTextBox("Config Name", "default")
+			g1:AddDropdown("Selected Config", { "Default", "Legit", "Semi-Rage" }, "Default")
+			g1:AddButton("Save Config", Theme.AccentText, function()
+				showToast("Saved configuration")
+			end)
+			g1:AddButton("Load Config", Theme.Text, function()
+				showToast("Loaded configuration")
+			end)
+
+			local r1 = createGroupbox(RightCol, "Autoload", false, false)
+			r1:AddButton("Set Autoload", Theme.AccentText, function()
+				showToast("Config set as autoload")
+			end)
+		end,
+		["Theme"] = function()
+			local g1 = createGroupbox(LeftCol, "Theme", true, false)
+			g1:AddDropdown("Accent Preset", { "Crimson", "Violet", "Emerald", "Amber" }, "Crimson", function(choice)
+				if choice == "Crimson" then
+					applyAccent(Color3.fromRGB(244, 63, 94))
+				elseif choice == "Violet" then
+					applyAccent(Color3.fromRGB(139, 92, 246))
+				elseif choice == "Emerald" then
+					applyAccent(Color3.fromRGB(16, 185, 129))
+				elseif choice == "Amber" then
+					applyAccent(Color3.fromRGB(245, 158, 11))
+				end
+			end)
+
+			local r1 = createGroupbox(RightCol, "Active Game", false, false)
+			r1:AddStatusLabel("Build: " .. App.SelectedGameName)
+			r1:AddStatusLabel("PlaceId: " .. tostring(App.DetectedPlaceId))
+		end,
+	},
+}
 -- ============================================================================
--- TAB NAVIGATION RENDERING (Explicit X Coordinates — Zero Overflow)
+-- PART 17/18: LIVE WORKING RUNTIME ENGINE (AIM, ESP, CHAMS, WORLD & MODS)
 -- ============================================================================
-local currentMainTab = "Aim"
-local currentSubTab = "Silent Aim"
+local PartNameMap = {
+	Head = { "Head" },
+	Torso = { "UpperTorso", "Torso", "LowerTorso" },
+	["Left Arm"] = { "LeftUpperArm", "Left Arm", "LeftLowerArm" },
+	["Right Arm"] = { "RightUpperArm", "Right Arm", "RightLowerArm" },
+	["Left Leg"] = { "LeftUpperLeg", "Left Leg", "LeftLowerLeg" },
+	["Right Leg"] = { "RightUpperLeg", "Right Leg", "RightLowerLeg" },
+}
+
+local function resolveTargetBodyPart(character)
+	if not character then return nil end
+	local pool = {}
+	for label, isSelected in pairs(App.Aim.SelectedParts) do
+		if isSelected then
+			table.insert(pool, label)
+		end
+	end
+	if #pool == 0 then
+		pool = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+	end
+
+	local chosenLabel = pool[1]
+	if App.Aim.RandomHit then
+		chosenLabel = pool[math.random(1, #pool)]
+	end
+
+	local candidates = PartNameMap[chosenLabel] or { "Head" }
+	for _, instName in ipairs(candidates) do
+		local found = character:FindFirstChild(instName)
+		if found and found:IsA("BasePart") then
+			return found
+		end
+	end
+	return character:FindFirstChild("HumanoidRootPart")
+end
+
+local function isEnemyPlayer(plr)
+	if plr == LocalPlayer then return false end
+	if App.Aim.TeamCheck and LocalPlayer.Team ~= nil and plr.Team == LocalPlayer.Team then
+		return false
+	end
+	return true
+end
+
+local function getClosestTargetInFov(fovRadius, maxDist, visibleOnly)
+	local cam = workspace.CurrentCamera
+	if not cam then return nil end
+	local center = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
+	local bestPart = nil
+	local bestDist = fovRadius
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if isEnemyPlayer(plr) and plr.Character then
+			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				if not (App.Aim.SkipSpawnProtected and plr.Character:FindFirstChildOfClass("ForceField")) then
+					local part = resolveTargetBodyPart(plr.Character)
+					if part then
+						local dist3D = (part.Position - cam.CFrame.Position).Magnitude
+						if dist3D <= maxDist then
+							local screenPos, onScreen = cam:WorldToViewportPoint(part.Position)
+							if onScreen then
+								local screenDist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+								if screenDist <= bestDist then
+									local visible = true
+									if visibleOnly then
+										local params = RaycastParams.new()
+										params.FilterType = Enum.RaycastFilterType.Exclude
+										params.FilterDescendantsInstances = { LocalPlayer.Character }
+										local hit = workspace:Raycast(cam.CFrame.Position, part.Position - cam.CFrame.Position, params)
+										if hit and not hit.Instance:IsDescendantOf(plr.Character) then
+											visible = false
+										end
+									end
+									if visible then
+										bestDist = screenDist
+										bestPart = part
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return bestPart
+end
+
+-- Real-Time ESP, Chams, Movement, World & Cam Lock Loop
+local espAcc = 0
+local fpsFrames = 0
+local fpsTimer = 0
+
+RunService.RenderStepped:Connect(function(dt)
+	-- 1. Live FPS & Ping Pill
+	fpsFrames += 1
+	fpsTimer += dt
+	if fpsTimer >= 0.5 then
+		local fps = math.round(fpsFrames / fpsTimer)
+		local ping = 0
+		pcall(function()
+			ping = math.round(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+		end)
+		PillLbl.Text = string.format("  %s  |  %d fps  |  %d ms  ", App.SelectedGameName, fps, ping)
+		fpsFrames = 0
+		fpsTimer = 0
+	end
+
+	-- 2. Working Cam Lock / Mouse Lock
+	local cam = workspace.CurrentCamera
+	if cam and (App.Aim.CamLock or App.Aim.MouseLock) then
+		local fov = App.Aim.CamLock and App.Aim.CamFOV or App.Aim.MouseFOV
+		local smooth = App.Aim.CamLock and App.Aim.CamSmooth or App.Aim.MouseSmooth
+		local targetPart = getClosestTargetInFov(fov, App.Aim.SilentMaxDist, App.Aim.CamVisibleOnly)
+		if targetPart then
+			local aimPos = targetPart.Position
+			if App.Aim.CamPrediction then
+				aimPos += targetPart.AssemblyLinearVelocity * App.Aim.CamPredAmount
+			end
+			local desired = CFrame.lookAt(cam.CFrame.Position, aimPos)
+			local alpha = math.clamp(1 / math.max(smooth, 1), 0.05, 1)
+			cam.CFrame = cam.CFrame:Lerp(desired, alpha)
+		end
+	end
+
+	-- 3. Working Game-Specific Movement Mods
+	local myChar = LocalPlayer.Character
+	local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+	if myHum then
+		if App.GameMods.SpeedBoost then
+			myHum.WalkSpeed = App.GameMods.WalkSpeed
+		end
+		if App.GameMods.JumpBoost then
+			myHum.UseJumpPower = true
+			myHum.JumpPower = App.GameMods.JumpPower
+		end
+	end
+
+	-- 4. Working World Lighting Controls
+	if App.World.Fullbright then
+		pcall(function()
+			Lighting.Ambient = Color3.fromRGB(185, 185, 185)
+			Lighting.OutdoorAmbient = Color3.fromRGB(185, 185, 185)
+			Lighting.Brightness = 2
+		end)
+	end
+	if App.World.NoFog then
+		pcall(function()
+			Lighting.FogEnd = 100000
+		end)
+	end
+
+	-- 5. Throttled Player ESP & Chams Updater
+	espAcc += dt
+	if espAcc >= 0.25 then
+		espAcc = 0
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character then
+				local char = plr.Character
+				local isEnemy = isEnemyPlayer(plr)
+				local shouldShow = (isEnemy and App.Visuals.Enemies) or ((not isEnemy) and App.Visuals.Teammates)
+
+				-- Chams (Real Highlight Instance)
+				local hl = char:FindFirstChild("MobileSuite_Cham")
+				if App.Visuals.EnableChams and shouldShow then
+					if not hl then
+						hl = Instance.new("Highlight")
+						hl.Name = "MobileSuite_Cham"
+						hl.Parent = char
+					end
+					hl.FillColor = isEnemy and Theme.Accent or Theme.Success
+					hl.OutlineColor = Color3.new(1, 1, 1)
+					hl.FillTransparency = math.clamp(App.Visuals.ChamsTransparency / 100, 0, 1)
+					hl.DepthMode = App.Visuals.OccludedChams and Enum.HighlightDepthMode.AlwaysOnTop or Enum.HighlightDepthMode.Occluded
+				elseif hl then
+					hl:Destroy()
+				end
+
+				-- Billboard ESP Tag
+				local head = char:FindFirstChild("Head")
+				local espGui = head and head:FindFirstChild("MobileSuite_ESP")
+				if App.Visuals.EnableESP and shouldShow and head then
+					if not espGui then
+						espGui = Instance.new("BillboardGui")
+						espGui.Name = "MobileSuite_ESP"
+						espGui.Size = UDim2.new(0, 140, 0, 34)
+						espGui.StudsOffset = Vector3.new(0, 2.4, 0)
+						espGui.AlwaysOnTop = true
+						espGui.Parent = head
+
+						local txt = Instance.new("TextLabel")
+						txt.Name = "Info"
+						txt.Size = UDim2.new(1, 0, 1, 0)
+						txt.BackgroundTransparency = 1
+						txt.TextStrokeTransparency = 0.35
+						txt.TextSize = 11
+						txt.Font = Enum.Font.GothamBold
+						txt.Parent = espGui
+					end
+					local infoLbl = espGui:FindFirstChild("Info")
+					if infoLbl then
+						local dist = myChar and myChar:FindFirstChild("HumanoidRootPart")
+							and math.round((head.Position - myChar.HumanoidRootPart.Position).Magnitude) or 0
+						local hum = char:FindFirstChildOfClass("Humanoid")
+						local hp = hum and math.round(hum.Health) or 100
+						infoLbl.TextColor3 = isEnemy and Theme.Danger or Theme.Success
+						infoLbl.Text = string.format("%s [%dm]\n%d HP", plr.Name, dist, hp)
+					end
+				elseif espGui then
+					espGui:Destroy()
+				end
+			end
+		end
+	end
+end)
+-- ============================================================================
+-- PART 18/18: TAB NAVIGATION BINDER, TRANSITIONS & STARTUP BOOT SEQUENCE
+-- ============================================================================
 local mainTabObjs = {}
 
 local function renderSubTabs(mainKey)
@@ -2285,13 +3181,13 @@ local function renderSubTabs(mainKey)
 	end
 
 	local tabData = HubPages[mainKey]
-	if not tabData.Sub[currentSubTab] then
-		currentSubTab = tabData.Order[1]
+	if not tabData.Sub[App.CurrentSubTab] then
+		App.CurrentSubTab = tabData.Order[1]
 	end
 
 	local curX = 10
 	for _, subName in ipairs(tabData.Order) do
-		local active = (subName == currentSubTab)
+		local active = (subName == App.CurrentSubTab)
 		local btnWidth = math.max(#subName * 7 + 18, 66)
 
 		local sBtn = Instance.new("TextButton")
@@ -2313,7 +3209,7 @@ local function renderSubTabs(mainKey)
 		underline.Parent = sBtn
 
 		sBtn.MouseButton1Click:Connect(function()
-			currentSubTab = subName
+			App.CurrentSubTab = subName
 			renderSubTabs(mainKey)
 		end)
 
@@ -2321,7 +3217,7 @@ local function renderSubTabs(mainKey)
 	end
 
 	clearColumns()
-	tabData.Sub[currentSubTab]()
+	tabData.Sub[App.CurrentSubTab]()
 	syncScrollCanvas()
 end
 
@@ -2355,7 +3251,7 @@ for idx, def in ipairs(mainTabDefs) do
 	mainTabObjs[def.Key] = { Btn = mBtn, Line = topLine }
 
 	mBtn.MouseButton1Click:Connect(function()
-		currentMainTab = def.Key
+		App.CurrentMainTab = def.Key
 		for k, obj in pairs(mainTabObjs) do
 			local isAct = (k == def.Key)
 			obj.Btn.BackgroundColor3 = isAct and Theme.Panel or Theme.Base
@@ -2370,15 +3266,14 @@ end
 bindAccent(function()
 	if Hub.Visible then
 		for k, obj in pairs(mainTabObjs) do
-			if k == currentMainTab then
+			if k == App.CurrentMainTab then
 				obj.Line.BackgroundColor3 = Theme.Accent
 			end
 		end
-		renderSubTabs(currentMainTab)
+		renderSubTabs(App.CurrentMainTab)
 	end
 end)
 
--- Real-Time Search Filter in Second UI
 HSearchBox:GetPropertyChangedSignal("Text"):Connect(function()
 	local q = string.lower(HSearchBox.Text or "")
 	for _, entry in ipairs(searchableItems) do
@@ -2389,40 +3284,16 @@ HSearchBox:GetPropertyChangedSignal("Text"):Connect(function()
 	syncScrollCanvas()
 end)
 
--- Live FPS & Ping Updater for Top-Right Watermark Pill
-local frames = 0
-local timer = 0
-RunService.RenderStepped:Connect(function(dt)
-	frames += 1
-	timer += dt
-	if timer >= 0.5 then
-		local fps = math.round(frames / timer)
-		local ping = 0
-		pcall(function()
-			ping = math.round(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
-		end)
-		PillLbl.Text = string.format("  %s  |  %d fps  |  %d ms  ", SelectedGameName, fps, ping)
-		frames = 0
-		timer = 0
-	end
-end)
-
--- ============================================================================
--- TRANSITION FLOW: BOOT SPLASH -> LAUNCHER -> BUILD LOADER -> SECOND UI HUB
--- ============================================================================
-local hubLoaded = false
-local isLoadingBuild = false
-
 local function launchSecondHub()
-	hubLoaded = true
+	App.HubLoaded = true
 	BuildLoader.Visible = false
 	Hub.Visible = true
 	StatusPill.Visible = true
-	HTopGameLbl.Text = SelectedGameName
-	MenuBlur.Enabled = MenuBlurEnabled
+	HTopGameLbl.Text = App.SelectedGameName .. "  •  Keyless"
+	MenuBlur.Enabled = App.MenuBlurEnabled
 
-	if MenuAnimationsEnabled then
-		local targetScale = getResponsiveScale() * DpiMultiplier
+	if App.MenuAnimations then
+		local targetScale = getResponsiveScale() * App.DpiMultiplier
 		HubScale.Scale = targetScale * 0.92
 		tween(HubScale, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Scale = targetScale,
@@ -2430,30 +3301,31 @@ local function launchSecondHub()
 	end
 
 	for k, obj in pairs(mainTabObjs) do
-		local isAct = (k == currentMainTab)
+		local isAct = (k == App.CurrentMainTab)
 		obj.Btn.BackgroundColor3 = isAct and Theme.Panel or Theme.Base
 		obj.Btn.TextColor3 = isAct and Theme.Text or Theme.Muted
 		obj.Line.Visible = isAct
 		obj.Line.BackgroundColor3 = Theme.Accent
 	end
-	renderSubTabs(currentMainTab)
+	renderSubTabs(App.CurrentMainTab)
 end
 
 local function startBuildLoadingScreen()
-	if isLoadingBuild then return end
-	isLoadingBuild = true
+	if App.IsLoadingBuild then return end
+	App.IsLoadingBuild = true
 	Launcher.Visible = false
 	BuildLoader.Visible = true
 	BuildLoaderStroke.Color = Theme.Accent
 	BFill.BackgroundColor3 = Theme.Accent
 	BPctLbl.TextColor3 = Theme.AccentText
-	BGameTitle.Text = "Loading Build: " .. SelectedGameName
+	BBanner.Image = findGameEntry(App.SelectedGameName).ImageUrl
+	BGameTitle.Text = "Loading Build: " .. App.SelectedGameName
 
 	task.spawn(function()
 		local stages = {
-			{ Pct = 0.24, Label = "24%", Step = "Verifying keyless build for " .. SelectedGameName .. "..." },
-			{ Pct = 0.54, Label = "54%", Step = "Mounting Aim, Cam Lock & Silent Aim modules..." },
-			{ Pct = 0.82, Label = "82%", Step = "Initializing Player ESP, Chams & World hooks..." },
+			{ Pct = 0.25, Label = "25%", Step = "Verifying keyless build for " .. App.SelectedGameName .. "..." },
+			{ Pct = 0.55, Label = "55%", Step = "Mounting Body-Part Hitbox & Cam Lock modules..." },
+			{ Pct = 0.84, Label = "84%", Step = "Initializing " .. App.SelectedGameName .. " custom mods & ESP..." },
 			{ Pct = 1.00, Label = "100%", Step = "Build ready. Opening interface..." },
 		}
 		for _, st in ipairs(stages) do
@@ -2464,7 +3336,7 @@ local function startBuildLoadingScreen()
 			})
 			task.wait(0.30)
 		end
-		isLoadingBuild = false
+		App.IsLoadingBuild = false
 		launchSecondHub()
 	end)
 end
@@ -2482,13 +3354,13 @@ HMinBtn.MouseButton1Click:Connect(function()
 end)
 
 CircleToggle.MouseButton1Click:Connect(function()
-	if isLoadingBuild then return end
-	if hubLoaded then
+	if App.IsLoadingBuild then return end
+	if App.HubLoaded then
 		local nextState = not Hub.Visible
 		Hub.Visible = nextState
-		MenuBlur.Enabled = nextState and MenuBlurEnabled
-		if nextState and MenuAnimationsEnabled then
-			local targetScale = getResponsiveScale() * DpiMultiplier
+		MenuBlur.Enabled = nextState and App.MenuBlurEnabled
+		if nextState and App.MenuAnimations then
+			local targetScale = getResponsiveScale() * App.DpiMultiplier
 			HubScale.Scale = targetScale * 0.94
 			tween(HubScale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 				Scale = targetScale,
@@ -2497,49 +3369,34 @@ CircleToggle.MouseButton1Click:Connect(function()
 	else
 		local nextState = not Launcher.Visible
 		Launcher.Visible = nextState
-		MenuBlur.Enabled = nextState and MenuBlurEnabled
+		MenuBlur.Enabled = nextState and App.MenuBlurEnabled
 	end
 end)
 
--- Run Boot Splash & Game Detector Sequence on Startup
+-- Startup Boot & Game Detector Sequence
 task.spawn(function()
 	tween(BootFill, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Size = UDim2.new(0.35, 0, 1, 0),
 	})
-	BootPct.Text = "35%  •  Querying MarketplaceService..."
-	task.wait(0.25)
+	BootPct.Text = "35%  •  Scanning PlaceId..."
+	task.wait(0.24)
 
-	if not KnownPlaceOverrides[DetectedPlaceId] then
-		local ok, info = pcall(function()
-			return MarketplaceService:GetProductInfoAsync(DetectedPlaceId, Enum.InfoType.Asset)
-		end)
-		if ok and info and info.Name and info.Name ~= "" then
-			DetectedGameName = info.Name
-			SelectedGameName = info.Name
-		end
-	end
+	local detectedName, pid = detectGameFromServer()
+	App.DetectedGameName = detectedName
+	App.DetectedPlaceId = pid
+	local entry = findGameEntry(detectedName)
+	selectGameProfile(entry)
 
-	table.insert(GamesCatalog, 1, {
-		Name = DetectedGameName,
-		PlaceId = DetectedPlaceId,
-		Build = "Keyless",
-		Status = "Working",
-	})
-	LChipText.Text = DetectedGameName
-	HeroGameTitle.Text = DetectedGameName
-	HTopGameLbl.Text = DetectedGameName
-	ThumbCornerBadge.Text = string.upper(DetectedGameName)
-	DetectedCaption.Text = "Detected " .. DetectedGameName .. ". Press Load when you are ready."
-	AText.Text = "Game Detector Active\nDetected: " .. DetectedGameName .. "  (PlaceId: " .. tostring(DetectedPlaceId) .. ")"
+	AText.Text = "Game Detector Active\nMatched Game: " .. App.SelectedGameName .. "  (PlaceId: " .. tostring(pid) .. ")"
 	renderGamesGrid()
 
-	BootTitle.Text = "Detected: " .. DetectedGameName
-	BootSub.Text = "PlaceId " .. tostring(DetectedPlaceId) .. "  •  Keyless build matched"
-	BootPct.Text = "78%  •  Building interface..."
+	BootTitle.Text = "Detected: " .. App.SelectedGameName
+	BootSub.Text = "Matched build from 5 supported games"
+	BootPct.Text = "78%  •  Preparing UI..."
 	tween(BootFill, TweenInfo.new(0.30, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Size = UDim2.new(0.78, 0, 1, 0),
 	})
-	task.wait(0.32)
+	task.wait(0.30)
 
 	BootPct.Text = "100%  •  Ready"
 	tween(BootFill, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
@@ -2549,8 +3406,8 @@ task.spawn(function()
 
 	BootSplash.Visible = false
 	Launcher.Visible = true
-	if MenuAnimationsEnabled then
-		local targetScale = getResponsiveScale() * DpiMultiplier
+	if App.MenuAnimations then
+		local targetScale = getResponsiveScale() * App.DpiMultiplier
 		LauncherScale.Scale = targetScale * 0.92
 		tween(LauncherScale, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Scale = targetScale,
